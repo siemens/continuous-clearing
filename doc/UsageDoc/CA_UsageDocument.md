@@ -130,7 +130,7 @@ To ensure a smooth operation of the Continuous Clearing Tool, please follow thes
      **Keycloak Authentication (Recommended)**:
      - Obtain a **Client ID** and **Client Secret** from your SW360 Keycloak realm for your functional account.
      - Set these under the `SW360.Keycloak` section in `appSettings.json` or pass them as `--SW360:Keycloak:ClientId` and `--SW360:Keycloak:ClientSecret` via command line.
-     - The tool automatically fetches and refreshes tokens; no manual token management is required.
+     - The tool automatically fetches and refreshes tokens;no manual token management is required.
 
      **Legacy Token Authentication**:
      - Generate a static token from your SW360 functional account.
