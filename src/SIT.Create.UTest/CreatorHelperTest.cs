@@ -959,7 +959,7 @@ namespace SIT.Create.UTest
             var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, releasesInfo);
 
             // Assert
-            Assert.AreEqual("https://repo.maven.apache.org/maven2/com.example/example/1.0.0/example-1.0.0-sources.jar", result);
+            Assert.AreEqual("https://repo.maven.apache.org/maven2/com/example/example/1.0.0/example-1.0.0-sources.jar", result);
         }
         [Test]
         public void Test_GetAttachmentUrlListForMvn()
