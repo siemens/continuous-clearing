@@ -1,0 +1,501 @@
+{
+  "application": "continuous-clearing",
+  "repository": "https://github.com/siemens/continuous-clearing.git",
+  "branch": "feature/sw360_api_release_analysis",
+  "oldRelease": "sw360-20.1.0",
+  "newRelease": "sw360-20.1.1",
+  "risk": "Medium",
+  "generatedAt": "2026-12-04T08:39:22.749Z",
+  "comparisonConfidence": "High",
+  "specificationProvenance": {
+    "oldSpecification": {
+      "source": "runtime-api-docs",
+      "image": "ghcr.io/eclipse-sw360/sw360:sw360-20.1.0",
+      "infoVersion": "20.1.0"
+    },
+    "latestSpecification": {
+      "source": "runtime-api-docs-live",
+      "endpoint": "https://sw360.siemens.com/resource/v3/api-docs",
+      "infoVersion": "20.1.393"
+    }
+  },
+  "summary": {
+    "totalApisUsedByApplication": 19,
+    "apisWithReportedChanges": 7,
+    "addedApis": 0,
+    "modifiedApis": 7,
+    "removedApis": 0,
+    "unchangedApis": 12,
+    "unresolvedApis": 0,
+    "breakingApis": 0,
+    "criticalApis": 0,
+    "highApis": 0,
+    "mediumApis": 3,
+    "lowApis": 4
+  },
+  "apiAnalysis": [
+    {
+      "apiId": "GET:/resource/api/projects",
+      "diffApiId": "GET:/projects",
+      "status": "Modified",
+      "severity": "Low",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs",
+        "pipelines/templates/build/azure-pipelines-resolve-sw360-project-id-step-template.yml",
+        "pipelines/templates/azure-pipelines-start-sw360-fossology-containers-template.yml"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Low",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Parameter.",
+          "modificationType": "Parameter",
+          "details": {
+            "parameterChanges": [
+              {
+                "change": "Added",
+                "name": "searchText",
+                "in": "query",
+                "required": false
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Parameter",
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/resource/api/projects",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "pipelines/templates/build/azure-pipelines-resolve-sw360-project-id-step-template.yml"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/users",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/projects/{id}",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.Services/Sw360ProjectService.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/releases/{id}/triggerFossologyProcess",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.Services/Sw360CreatorService.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/components",
+      "diffApiId": "GET:/components",
+      "status": "Modified",
+      "severity": "Low",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Low",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Parameter.",
+          "modificationType": "Parameter",
+          "details": {
+            "parameterChanges": [
+              {
+                "change": "Added",
+                "name": "searchText",
+                "in": "query",
+                "required": false
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Parameter",
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/resource/api/releases/searchByExternalIds",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs",
+        "src/SIT.Services/Sw360CommonService.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/components/searchByExternalIds",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs",
+        "src/SIT.Services/Sw360CommonService.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/releases/{id}",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.Services/Sw360Service.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/components/{id}",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.Services/Sw360CommonService.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "POST:/resource/api/projects/{id}/releases",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "PATCH:/resource/api/projects/{id}/release/{id}",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "POST:/resource/api/components",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "POST:/resource/api/releases",
+      "diffApiId": "POST:/releases",
+      "status": "Modified",
+      "severity": "Medium",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Medium",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Enum.",
+          "modificationType": "Enum",
+          "details": {
+            "enumChanges": [
+              {
+                "field": "request.attachments[].attachmentType",
+                "added": [
+                  "ADS_JSON"
+                ],
+                "removed": []
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Enum",
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/resource/api/releases/{id}",
+      "diffApiId": "PATCH:/releases/{id}",
+      "status": "Modified",
+      "severity": "Medium",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Medium",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Enum.",
+          "modificationType": "Enum",
+          "details": {
+            "enumChanges": [
+              {
+                "field": "request.attachments[].attachmentType",
+                "added": [
+                  "ADS_JSON"
+                ],
+                "removed": []
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Enum",
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/resource/api/components/{id}",
+      "diffApiId": "PATCH:/components/{id}",
+      "status": "Modified",
+      "severity": "Medium",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Medium",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Enum.",
+          "modificationType": "Enum",
+          "details": {
+            "enumChanges": [
+              {
+                "field": "request.attachments[].attachmentType",
+                "added": [
+                  "ADS_JSON"
+                ],
+                "removed": []
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Enum",
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/resource/api/projects/{id}",
+      "diffApiId": "PATCH:/projects/{id}",
+      "status": "Modified",
+      "severity": "Low",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: StatusCode.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Low",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: StatusCode.",
+          "modificationType": "StatusCode",
+          "details": {
+            "statusCodeChanges": {
+              "added": [
+                "403"
+              ],
+              "removed": []
+            }
+          }
+        }
+      ],
+      "modificationType": "StatusCode",
+      "details": {
+        "statusCodeChanges": {
+          "added": [
+            "403"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "apiId": "POST:/resource/api/releases/{id}/attachments",
+      "status": "Unchanged",
+      "severity": "",
+      "breakingChange": null,
+      "affectedFiles": [
+        "src/SIT.APICommunications/AttachmentHelper.cs",
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs"
+      ],
+      "changeType": "Unchanged",
+      "description": "No change was reported for this API."
+    },
+    {
+      "apiId": "GET:/resource/api/releases",
+      "diffApiId": "GET:/releases",
+      "status": "Modified",
+      "severity": "Low",
+      "breakingChange": false,
+      "affectedFiles": [
+        "src/SIT.APICommunications/SW360Apicommunication.cs",
+        "src/SIT.APICommunications/ApiConstant.cs",
+        "src/SIT.Facade/SW360ApicommunicationFacade.cs",
+        "src/SIT.APICommunications/Sw360PagedApiResponseFetcher.cs",
+        "src/SIT.Services/Sw360Service.cs"
+      ],
+      "changeType": "Modified",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "reportedChanges": [
+        {
+          "changeType": "Modified",
+          "severity": "Low",
+          "breakingChange": false,
+          "description": "Runtime OpenAPI contract changed: Parameter.",
+          "modificationType": "Parameter",
+          "details": {
+            "parameterChanges": [
+              {
+                "change": "Added",
+                "name": "searchText",
+                "in": "query",
+                "required": false
+              }
+            ]
+          }
+        }
+      ],
+      "modificationType": "Parameter",
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    }
+  ]
+}
