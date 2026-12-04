@@ -549,7 +549,8 @@ namespace SIT.Create
             }
             else
             {
-                sourceURL = $"{CommonAppSettings.SourceURLMavenApi}{item.Group}/{item.Name}/{item.Version}/{item.Name}-{item.Version}-sources.jar";
+                string groupPath = (item.Group ?? string.Empty).Replace('.', '/');
+                sourceURL = $"{CommonAppSettings.SourceURLMavenApi}{groupPath}/{item.Name}/{item.Version}/{item.Name}-{item.Version}-sources.jar";
             }
             return sourceURL;
         }
