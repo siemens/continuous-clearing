@@ -1124,17 +1124,19 @@ namespace SIT.Create.UTest
         }
 
         [Test]
-        public void Test_GetMavenDownloadUrl_WhenReleaseDoesNotExistAndGroupIsNull_FramesUrlWithoutGroup()
+        [TestCase(null)]
+        [TestCase("")]
+        public void Test_GetMavenDownloadUrl_WhenReleaseDoesNotExistAndGroupIsEmpty_FramesUrlWithoutGroup(string group)
         {
             // Arrange
             var mapper = new ComparisonBomData { ReleaseStatus = "NotAvailable" };
-            var item = new Components { Group = null, Name = "example", Version = "1.0.0" };
+            var item = new Components { Group = group, Name = "example", Version = "1.0.0" };
 
             // Act
             var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, new ReleasesInfo());
 
             // Assert
-            Assert.AreEqual("https://repo.maven.apache.org/maven2//example/1.0.0/example-1.0.0-sources.jar", result);
+            Assert.AreEqual("https://repo.maven.apache.org/maven2/example/1.0.0/example-1.0.0-sources.jar", result);
         }
 
         [Test]
