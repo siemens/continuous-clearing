@@ -471,6 +471,109 @@ namespace SIT.Create.UTest
         }
 
         [Test]
+        [TestCase("")]
+        [TestCase(null)]
+        [TestCase(Dataconstant.SourceUrlNotFound)]
+        public async Task SetContentsForComparisonBOM_ForDebianComponentWithoutSourceUrl_FallsBackToSw360SourceCodeDownloadUrl(string sourceUrl)
+        {
+            //Arrange - snapshot.org lookup yielded no source URL, but SW360 already knows the release's source URL
+            var debianPatcher = new Mock<IDebianPatcher>();
+            IDictionary<string, IPackageDownloader> _packageDownloderList = new Dictionary<string, IPackageDownloader>
+            {
+                { "DEBIAN", new DebianPackageDownloader(debianPatcher.Object) }
+            };
+            var creatorHelper = new CreatorHelper(_packageDownloderList);
+
+            const string releaseLink = "https://sw360.example.com/resource/api/releases/abc123";
+            const string sw360SourceUrl = "https://snapshot.debian.org/archive/debian/20180915T211528Z/pool/main/a/adduser/adduser_3.118.tar.xz";
+            ReleasesInfo releasesInfo = new ReleasesInfo { SourceCodeDownloadUrl = sw360SourceUrl };
+
+            List<Components> componentsAvailableInSw360 = new List<Components>
+            {
+                new Components()
+                {
+                    Name = "adduser",
+                    Version = "3.118",
+                    ComponentExternalId = "pkg:deb/debian/adduser?arch=source",
+                    ReleaseExternalId = "pkg:deb/debian/adduser@3.118?arch=source",
+                    ReleaseLink = releaseLink
+                }
+            };
+            List<Components> comparisonBomData = new List<Components>
+            {
+                new Components()
+                {
+                    Name = "adduser",
+                    Version = "3.118",
+                    ComponentExternalId = "pkg:deb/debian/adduser?arch=source",
+                    ReleaseExternalId = "pkg:deb/debian/adduser@3.118?arch=source",
+                    SourceUrl = sourceUrl,
+                    DownloadUrl = Dataconstant.DownloadUrlNotFound
+                }
+            };
+            var iSW360Service = new Mock<ISW360Service>();
+            iSW360Service.Setup(x => x.GetAvailableReleasesInSw360(comparisonBomData)).ReturnsAsync(componentsAvailableInSw360);
+            iSW360Service.Setup(x => x.GetReleaseDataOfComponent(releaseLink)).ReturnsAsync(releasesInfo);
+
+            //Act
+            var data = await creatorHelper.SetContentsForComparisonBOM(comparisonBomData, iSW360Service.Object);
+
+            //Assert
+            Assert.That(data, Has.Count.EqualTo(1));
+            Assert.That(data[0].SourceUrl, Is.EqualTo(sw360SourceUrl));
+            Assert.That(data[0].DownloadUrl, Is.EqualTo(sw360SourceUrl));
+        }
+
+        [Test]
+        public async Task SetContentsForComparisonBOM_ForDebianComponentWithoutSourceUrl_AndSw360HasNoUrl_KeepsOriginalUrls()
+        {
+            //Arrange - neither snapshot.org nor SW360 provide a source URL, so the mapper must keep the original values
+            var debianPatcher = new Mock<IDebianPatcher>();
+            IDictionary<string, IPackageDownloader> _packageDownloderList = new Dictionary<string, IPackageDownloader>
+            {
+                { "DEBIAN", new DebianPackageDownloader(debianPatcher.Object) }
+            };
+            var creatorHelper = new CreatorHelper(_packageDownloderList);
+
+            const string releaseLink = "https://sw360.example.com/resource/api/releases/abc123";
+            ReleasesInfo releasesInfo = new ReleasesInfo { SourceCodeDownloadUrl = string.Empty };
+
+            List<Components> componentsAvailableInSw360 = new List<Components>
+            {
+                new Components()
+                {
+                    Name = "adduser",
+                    Version = "3.118",
+                    ReleaseExternalId = "pkg:deb/debian/adduser@3.118?arch=source",
+                    ReleaseLink = releaseLink
+                }
+            };
+            List<Components> comparisonBomData = new List<Components>
+            {
+                new Components()
+                {
+                    Name = "adduser",
+                    Version = "3.118",
+                    ComponentExternalId = "pkg:deb/debian/adduser?arch=source",
+                    ReleaseExternalId = "pkg:deb/debian/adduser@3.118?arch=source",
+                    SourceUrl = Dataconstant.SourceUrlNotFound,
+                    DownloadUrl = Dataconstant.DownloadUrlNotFound
+                }
+            };
+            var iSW360Service = new Mock<ISW360Service>();
+            iSW360Service.Setup(x => x.GetAvailableReleasesInSw360(comparisonBomData)).ReturnsAsync(componentsAvailableInSw360);
+            iSW360Service.Setup(x => x.GetReleaseDataOfComponent(releaseLink)).ReturnsAsync(releasesInfo);
+
+            //Act
+            var data = await creatorHelper.SetContentsForComparisonBOM(comparisonBomData, iSW360Service.Object);
+
+            //Assert
+            Assert.That(data, Has.Count.EqualTo(1));
+            Assert.That(data[0].SourceUrl, Is.EqualTo(Dataconstant.SourceUrlNotFound));
+            Assert.That(data[0].DownloadUrl, Is.EqualTo(Dataconstant.DownloadUrlNotFound));
+        }
+
+        [Test]
         public async Task GetUpdatedComponentsDetails_ProvidedValidBomDetails_ReturnsUpdatedBom()
         {
             //Arrange
@@ -638,6 +741,35 @@ namespace SIT.Create.UTest
 
             //Assert
             Assert.That(attachmentUrlList == null || attachmentUrlList.Count == 0);
+        }
+
+        [Test]
+        [TestCase("pkg:conan/zlib@1.2.13")]
+        [TestCase("pkg:pypi/cachecontrol@0.12.11")]
+        public async Task DownloadReleaseAttachmentSource_WithMalformedSourceUrl_HandlesUriFormatExceptionAndReturnsEmpty(string releaseExternalId)
+        {
+            //Arrange - a source URL that is neither empty nor SourceUrlNotFound but cannot be parsed as a Uri
+            const string malformedUrl = "this is not a valid uri";
+            var lstComparisonBomData = new ComparisonBomData()
+            {
+                Name = "malformed",
+                Version = "1.0.0",
+                ReleaseExternalId = releaseExternalId,
+                SourceUrl = malformedUrl,
+                DownloadUrl = malformedUrl
+            };
+            IDictionary<string, IPackageDownloader> _packageDownloderList = new Dictionary<string, IPackageDownloader>
+            {
+                { "NPM", new PackageDownloader() }
+            };
+            var creatorHelper = new CreatorHelper(_packageDownloderList);
+
+            //Act
+            var attachmentUrlList = await creatorHelper.DownloadReleaseAttachmentSource(lstComparisonBomData);
+
+            //Assert - the UriFormatException is caught and logged; no attachment is produced
+            Assert.That(attachmentUrlList, Is.Not.Null);
+            Assert.That(attachmentUrlList, Is.Empty);
         }
 
         [Test]
@@ -959,7 +1091,66 @@ namespace SIT.Create.UTest
             var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, releasesInfo);
 
             // Assert
-            Assert.AreEqual("https://repo.maven.apache.org/maven2/com.example/example/1.0.0/example-1.0.0-sources.jar", result);
+            Assert.AreEqual("https://repo.maven.apache.org/maven2/com/example/example/1.0.0/example-1.0.0-sources.jar", result);
+        }
+
+        [Test]
+        public void Test_GetMavenDownloadUrl_WhenReleaseExistsAndReleasesInfoIsNull_ReturnsEmpty()
+        {
+            // Arrange
+            var mapper = new ComparisonBomData { ReleaseStatus = Dataconstant.Available };
+            var item = new Components { Group = "com.example", Name = "example", Version = "1.0.0" };
+
+            // Act
+            var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, null);
+
+            // Assert
+            Assert.AreEqual(string.Empty, result);
+        }
+
+        [Test]
+        public void Test_GetMavenDownloadUrl_WhenReleaseExistsAndSourceCodeDownloadUrlIsNull_ReturnsEmpty()
+        {
+            // Arrange
+            var mapper = new ComparisonBomData { ReleaseStatus = Dataconstant.Available };
+            var item = new Components { Group = "com.example", Name = "example", Version = "1.0.0" };
+            var releasesInfo = new ReleasesInfo { SourceCodeDownloadUrl = null };
+
+            // Act
+            var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, releasesInfo);
+
+            // Assert
+            Assert.AreEqual(string.Empty, result);
+        }
+
+        [Test]
+        [TestCase(null)]
+        [TestCase("")]
+        public void Test_GetMavenDownloadUrl_WhenReleaseDoesNotExistAndGroupIsEmpty_FramesUrlWithoutGroup(string group)
+        {
+            // Arrange
+            var mapper = new ComparisonBomData { ReleaseStatus = "NotAvailable" };
+            var item = new Components { Group = group, Name = "example", Version = "1.0.0" };
+
+            // Act
+            var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, new ReleasesInfo());
+
+            // Assert
+            Assert.AreEqual("https://repo.maven.apache.org/maven2/example/1.0.0/example-1.0.0-sources.jar", result);
+        }
+
+        [Test]
+        public void Test_GetMavenDownloadUrl_WhenReleaseDoesNotExistAndGroupHasMultipleSegments_ConvertsDotsToSlashes()
+        {
+            // Arrange
+            var mapper = new ComparisonBomData { ReleaseStatus = "NotAvailable" };
+            var item = new Components { Group = "org.springframework.hateoas", Name = "spring-hateoas", Version = "3.2.0" };
+
+            // Act
+            var result = CreatorHelper.GetMavenDownloadUrl(mapper, item, null);
+
+            // Assert
+            Assert.AreEqual("https://repo.maven.apache.org/maven2/org/springframework/hateoas/spring-hateoas/3.2.0/spring-hateoas-3.2.0-sources.jar", result);
         }
         [Test]
         public void Test_GetAttachmentUrlListForMvn()
