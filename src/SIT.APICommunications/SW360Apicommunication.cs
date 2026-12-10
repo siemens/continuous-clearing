@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------------------------
+﻿// --------------------------------------------------------------------------------------------------------------------
 // SPDX-FileCopyrightText: 2026 Siemens AG
 //
 //  SPDX-License-Identifier: MIT
@@ -6,6 +6,7 @@
 
 using log4net;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SIT.APICommunications.Interfaces;
 using SIT.APICommunications.Model;
 using SIT.Common;
@@ -46,25 +47,56 @@ namespace SIT.APICommunications
     /// <summary>
     /// Communicatest with SW360 API
     /// </summary>
-    public class SW360Apicommunication(SW360ConnectionSettings sw360ConnectionSettings, IKeycloakTokenService tokenService = null) : ISw360ApiCommunication
+    public class SW360Apicommunication : ISw360ApiCommunication
     {
         #region Fields
-        private readonly string sw360AuthTokenType = sw360ConnectionSettings.SW360AuthTokenType;
-        private readonly string sw360AuthToken = sw360ConnectionSettings.Sw360Token;
-        private readonly string sw360ComponentApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ComponentApiSuffix}";
-        private readonly string sw360ReleaseApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseApiSuffix}";
-        private readonly string sw360ProjectsApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ProjectsApiSuffix}";
-        private readonly string sw360ReleaseNameApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseNameApiSuffix}";
-        private readonly string sw360ProjectByTagApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ProjectByTagApiSuffix}";
-        private readonly string sw360ReleaseByExternalId = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseByExternalId}";
-        private readonly string sw360ComponentByExternalId = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ComponentByExternalId}";
-        private readonly string sw360UsersApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360UsersSuffix}";
-        private readonly int timeOut = sw360ConnectionSettings.Timeout;
+        private readonly string sw360AuthTokenType;
+        private readonly string sw360AuthToken;
+        private readonly string sw360ComponentApi;
+        private readonly string sw360ReleaseApi;
+        private readonly string sw360ProjectsApi;
+        private readonly string sw360ReleaseNameApi;
+        private readonly string sw360ProjectByTagApi;
+        private readonly string sw360ReleaseByExternalId;
+        private readonly string sw360ComponentByExternalId;
+        private readonly string sw360UsersApi;
+        private readonly int timeOut;
+        private readonly IKeycloakTokenService tokenService;
+        private readonly HttpClient httpClientOverride;
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly EnvironmentHelper environmentHelper = new EnvironmentHelper();
         private const string GetReleasesMessage = "Get Releases";
         private const string TriggerFossologyMessage = "Trigger Fossology Process";
+        private const int SW360PageSize = 100;
+        private const int SW360MaxPages = 100;
         #endregion
+
+        public SW360Apicommunication(SW360ConnectionSettings sw360ConnectionSettings)
+            : this(sw360ConnectionSettings, null, null)
+        {
+        }
+
+        public SW360Apicommunication(SW360ConnectionSettings sw360ConnectionSettings, IKeycloakTokenService tokenService)
+            : this(sw360ConnectionSettings, tokenService, null)
+        {
+        }
+
+        public SW360Apicommunication(SW360ConnectionSettings sw360ConnectionSettings, IKeycloakTokenService tokenService, HttpClient httpClientOverride)
+        {
+            this.tokenService = tokenService;
+            this.httpClientOverride = httpClientOverride;
+            sw360AuthTokenType = sw360ConnectionSettings.SW360AuthTokenType;
+            sw360AuthToken = sw360ConnectionSettings.Sw360Token;
+            sw360ComponentApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ComponentApiSuffix}";
+            sw360ReleaseApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseApiSuffix}";
+            sw360ProjectsApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ProjectsApiSuffix}";
+            sw360ReleaseNameApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseNameApiSuffix}";
+            sw360ProjectByTagApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ProjectByTagApiSuffix}";
+            sw360ReleaseByExternalId = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ReleaseByExternalId}";
+            sw360ComponentByExternalId = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360ComponentByExternalId}";
+            sw360UsersApi = $"{sw360ConnectionSettings.SW360URL}{ApiConstant.Sw360UsersSuffix}";
+            timeOut = sw360ConnectionSettings.Timeout;
+        }
 
         #region Methods
 
@@ -170,47 +202,105 @@ namespace SIT.APICommunications
         {
             HttpClient httpClient = GetHttpClient();
             httpClient.SetLogWarnings(true, "Unable to retrieve details for SW360 releases.");
-            var result = string.Empty;
             try
             {
-                await LogHandlingHelper.HttpRequestHandling("Request for get all releases", $"MethodName:GetReleases()", httpClient, sw360ReleaseApi);
-                HttpResponseMessage responseMessage = await httpClient.GetAsync(sw360ReleaseApi);
-                await LogHandlingHelper.HttpResponseHandling("Response of get all releases", $"MethodName:GetReleases()", responseMessage);
-                if (responseMessage != null && responseMessage.StatusCode.Equals(HttpStatusCode.OK))
-                {
-                    return await responseMessage.Content.ReadAsStringAsync();
-                }
-                else
-                {
-                    LogHandlingHelper.BasicErrorHandling(GetReleasesMessage, $"MethodName:GetReleases()",
-                $"SW360 server is not accessible. StatusCode: {responseMessage?.StatusCode}, ReasonPhrase: {responseMessage?.ReasonPhrase}",
-                "Please wait for some time and re-run the pipeline.");
-                    Logger.ErrorFormat("SW360 server is not accessible while getting All Releases,Please wait for sometime and re run the pipeline again..." +
-                        "StatusCode:{0} & ReasonPhrase:{1}", responseMessage?.StatusCode, responseMessage?.ReasonPhrase);
-                    environmentHelper.CallEnvironmentExit(-1);
-                }
+                return await GetPagedCollectionAsync(httpClient, sw360ReleaseApi, "sw360:releases", "&allDetails=true");
             }
             catch (TaskCanceledException ex)
             {
                 LogHandlingHelper.ExceptionErrorHandling(GetReleasesMessage, $"MethodName:GetReleases()", ex,
             "TaskCanceledException occurred while getting all releases from the SW360 server. Please wait for some time and re-run the pipeline.");
-                Logger.ErrorFormat("TaskCanceledException error has error while getting all releases from the SW360 server,Please wait for sometime and re run the pipeline again. Error : {0}", ex.Message);
-                environmentHelper.CallEnvironmentExit(-1);
+                throw;
             }
             catch (HttpRequestException ex)
             {
                 LogHandlingHelper.ExceptionErrorHandling(GetReleasesMessage, $"MethodName:GetReleases()", ex, "");
-                Logger.ErrorFormat("HttpRequestException error has error while getting all releases from the SW360 server,Please wait for sometime and re run the pipeline again. Error : {0}", ex.Message);
-                environmentHelper.CallEnvironmentExit(-1);
+                throw;
             }
             catch (InvalidOperationException ex)
             {
                 LogHandlingHelper.ExceptionErrorHandling(GetReleasesMessage, $"MethodName:GetReleases()", ex,
             "InvalidOperationException occurred while getting all releases from the SW360 server. Please wait for some time and re-run the pipeline.");
-                Logger.ErrorFormat("InvalidOperationException error has error while getting all releases from the SW360 server,Please wait for sometime and re run the pipeline again. Error : {0}", ex.Message);
-                environmentHelper.CallEnvironmentExit(-1);
+                throw;
             }
-            return result;
+        }
+
+        private async Task<string> GetPagedCollectionAsync(HttpClient httpClient, string baseUrl, string embeddedProperty, string extraQuery = "")
+        {
+            JArray mergedItems = new JArray();
+            int observedTotalPages = 1;
+
+            for (int page = 0; page < SW360MaxPages; page++)
+            {
+                string url = $"{baseUrl}?page={page}&page_entries={SW360PageSize}{extraQuery}";
+                await LogHandlingHelper.HttpRequestHandling("Request for paged SW360 collection", $"MethodName:GetPagedCollectionAsync(), Page: {page}", httpClient, url);
+
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                {
+                    break;
+                }
+
+                response.EnsureSuccessStatusCode();
+                string responseBody = await response.Content.ReadAsStringAsync();
+                JObject responseJson;
+                try
+                {
+                    responseJson = JObject.Parse(responseBody);
+                }
+                catch (JsonException ex)
+                {
+                    throw new InvalidOperationException("SW360 returned malformed collection JSON.", ex);
+                }
+                JToken embeddedData = responseJson.SelectToken($"_embedded['{embeddedProperty}']");
+                JArray pageItems = embeddedData as JArray;
+                if (embeddedData != null && pageItems == null)
+                {
+                    throw new InvalidOperationException($"SW360 returned malformed {embeddedProperty} collection data.");
+                }
+
+                if (pageItems != null)
+                {
+                    foreach (JToken item in pageItems)
+                    {
+                        mergedItems.Add(item.DeepClone());
+                    }
+                }
+
+                JObject responsePage = responseJson["page"] as JObject;
+                JToken totalPagesToken = responsePage?["totalPages"];
+                if (totalPagesToken != null && int.TryParse(totalPagesToken.ToString(), out int parsedTotalPages) && parsedTotalPages > observedTotalPages)
+                {
+                    observedTotalPages = parsedTotalPages;
+                }
+
+                if (page == SW360MaxPages - 1 && observedTotalPages > SW360MaxPages)
+                {
+                    throw new InvalidOperationException($"SW360 collection exceeds the supported page limit of {SW360MaxPages}.");
+                }
+
+                if (totalPagesToken == null || !int.TryParse(totalPagesToken.ToString(), out int totalPages) || totalPages < 1 || page >= totalPages - 1)
+                {
+                    break;
+                }
+            }
+
+            JObject mergedResponse = new JObject
+            {
+                ["_embedded"] = new JObject
+                {
+                    [embeddedProperty] = mergedItems
+                },
+                ["page"] = new JObject
+                {
+                    ["number"] = 0,
+                    ["size"] = SW360PageSize,
+                    ["totalElements"] = mergedItems.Count,
+                    ["totalPages"] = observedTotalPages
+                }
+            };
+
+            return mergedResponse.ToString(Formatting.None);
         }
 
         /// <summary>
@@ -267,8 +357,7 @@ namespace SIT.APICommunications
         {
             HttpClient httpClient = GetHttpClient();
             httpClient.SetLogWarnings(true, "unable to get components details");
-            await LogHandlingHelper.HttpRequestHandling("Request for get components data", $"MethodName:GetComponents()", httpClient, sw360ComponentApi);
-            return await httpClient.GetStringAsync(sw360ComponentApi);
+            return await GetPagedCollectionAsync(httpClient, sw360ComponentApi, "sw360:components", "&allDetails=true");
         }
 
         /// <summary>
@@ -370,7 +459,9 @@ namespace SIT.APICommunications
             HttpClient httpClient = GetHttpClient();
             httpClient.SetLogWarnings(false, "unable to create component");
             await LogHandlingHelper.HttpRequestHandling("CreateComponent", $"MethodName:CreateComponent()", httpClient, sw360ComponentApi, new StringContent(JsonConvert.SerializeObject(createComponentContent), Encoding.UTF8, ApiConstant.ApplicationJson));
-            return await httpClient.PostAsJsonAsync(sw360ComponentApi, createComponentContent);
+            HttpResponseMessage response = await httpClient.PostAsJsonAsync(sw360ComponentApi, createComponentContent);
+            response.EnsureSuccessStatusCode();
+            return response;
         }
 
         /// <summary>
@@ -555,6 +646,17 @@ namespace SIT.APICommunications
         /// <returns>A configured HttpClient instance for SW360 API communication.</returns>
         private HttpClient GetHttpClient()
         {
+            if (httpClientOverride != null)
+            {
+                httpClientOverride.Timeout = TimeSpan.FromSeconds(timeOut);
+                httpClientOverride.DefaultRequestHeaders.Accept.Clear();
+                httpClientOverride.DefaultRequestHeaders.Accept.Add(
+                    new MediaTypeWithQualityHeaderValue(ApiConstant.ApplicationJson));
+                httpClientOverride.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue(sw360AuthTokenType, sw360AuthToken);
+                return httpClientOverride;
+            }
+
             var retryHandler = new RetryHttpClientHandler
             {
                 InnerHandler = new HttpClientHandler()
