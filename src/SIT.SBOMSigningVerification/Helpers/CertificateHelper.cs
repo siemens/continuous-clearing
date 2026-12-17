@@ -32,7 +32,7 @@ namespace SIT.SBOMSigningVerification.Helpers
         {
             ValidateAzureKeyVaultSettings();
 
-            try
+            return ExecuteWithRetry(() =>
             {
                 var clientSecretCredential = new ClientSecretCredential(
                     appSettings.TenantId,
@@ -55,14 +55,7 @@ namespace SIT.SBOMSigningVerification.Helpers
                 }
 
                 return signResult.Signature;
-            }
-            catch (Exception ex)
-            {
-                string contextMsg = $"Error occurred while validating the content for certificate '{appSettings.CertificateName}' in Key Vault '{appSettings.KeyVaultURI}': {ex.Message}";
-                Logger.ErrorFormat(contextMsg);
-                throw new InvalidOperationException(contextMsg, ex);
-            }
-
+            });
         }
 
         /// <summary>
@@ -76,7 +69,7 @@ namespace SIT.SBOMSigningVerification.Helpers
         {
             ValidateAzureKeyVaultSettings();
 
-            try
+            return ExecuteWithRetry(() =>
             {
                 var clientSecretCredential = new ClientSecretCredential(
                     appSettings.TenantId,
@@ -94,14 +87,47 @@ namespace SIT.SBOMSigningVerification.Helpers
                 VerifyResult verifyResult = cryptoClient.Verify(SignatureAlgorithm.RS256, hash, sign);
 
                 return verifyResult.IsValid;
-            }
-            catch (Exception ex)
+            });
+        }
+
+        /// <summary>
+        /// Executes the given Key Vault operation, retrying once after a short delay on transient failures
+        /// (e.g. authentication or network issues) before giving up and surfacing the error.
+        /// </summary>
+        /// <typeparam name="T">The return type of the operation.</typeparam>
+        /// <param name="operation">The Key Vault operation to execute.</param>
+        /// <returns>The result of the operation.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the operation fails on all attempts.</exception>
+        private T ExecuteWithRetry<T>(Func<T> operation)
+        {
+            const int maxAttempts = 2;
+            const int retryDelayMilliseconds = 5000;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                string contextMsg = $"Error occurred while validating the content for certificate '{appSettings.CertificateName}' in Key Vault '{appSettings.KeyVaultURI}': {ex.Message}";
-                Logger.ErrorFormat(contextMsg);
-                throw new InvalidOperationException(contextMsg, ex);
+                try
+                {
+                    return operation();
+                }
+                catch (Exception ex)
+                {
+                    bool isLastAttempt = attempt == maxAttempts;
+                    string contextMsg = $"Error occurred while validating the content for certificate '{appSettings.CertificateName}' in Key Vault '{appSettings.KeyVaultURI}': {ex.Message}";
+
+                    if (!isLastAttempt)
+                    {
+                        Logger.Warn($"{contextMsg} Retrying in {retryDelayMilliseconds / 1000} seconds...", ex);
+                        System.Threading.Thread.Sleep(retryDelayMilliseconds);
+                        continue;
+                    }
+
+                    Logger.Error(contextMsg, ex);
+                    throw new InvalidOperationException(contextMsg, ex);
+                }
             }
 
+            // Unreachable, but required by the compiler.
+            throw new InvalidOperationException("Key Vault operation failed after all retry attempts.");
         }
 
 

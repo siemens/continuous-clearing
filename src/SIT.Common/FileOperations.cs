@@ -113,7 +113,7 @@ namespace SIT.Common
                 BackupTheGivenFile(folderPath, fileName);
                 string bomContent = dataToWrite.ToString();
                 bomContent = signatureHelper.RemoveSignature(bomContent);
-                bomContent = SignBomContentWithRetry(appSettings, filePath, bomContent);
+                bomContent = SignBomContent(appSettings, filePath, bomContent);
 
                 File.WriteAllText(filePath, bomContent);
 
@@ -122,13 +122,14 @@ namespace SIT.Common
         }
 
         /// <summary>
-        /// Signs the given BOM content, retrying once on a transient authentication/Key Vault failure.
+        /// Signs the given BOM content. Retry on transient Key Vault failures is handled internally
+        /// by <see cref="CertificateHelper"/>, so this method only needs to perform a single attempt.
         /// </summary>
         /// <param name="appSettings">Application settings containing signing configuration.</param>
         /// <param name="filePath">Path to the BOM file being signed.</param>
         /// <param name="bomContent">The BOM content to sign.</param>
         /// <returns>The signed BOM content, or the original content if signing is not required.</returns>
-        private static string SignBomContentWithRetry(CommonAppSettings appSettings, string filePath, string bomContent)
+        private static string SignBomContent(CommonAppSettings appSettings, string filePath, string bomContent)
         {
             if (!appSettings.SbomSigning.SBOMSignVerify)
             {
@@ -136,79 +137,22 @@ namespace SIT.Common
                 return bomContent;
             }
 
-            const int maxAttempts = 2;
-
-            for (int attempt = 1; attempt <= maxAttempts; attempt++)
-            {
-                bool isLastAttempt = attempt == maxAttempts;
-
-                if (TrySignBomContent(appSettings, filePath, bomContent, isLastAttempt, out string signedContent))
-                {
-                    return signedContent;
-                }
-
-                if (signedContent == null)
-                {
-                    // Non-retryable failure (config error or final attempt) already logged and exited.
-                    return bomContent;
-                }
-            }
-
-            return bomContent;
-        }
-
-        /// <summary>
-        /// Attempts a single SBOM signing operation.
-        /// </summary>
-        /// <param name="appSettings">Application settings containing signing configuration.</param>
-        /// <param name="filePath">Path to the BOM file being signed.</param>
-        /// <param name="bomContent">The BOM content to sign.</param>
-        /// <param name="isLastAttempt">Whether this is the final retry attempt.</param>
-        /// <param name="signedContent">The signed content on success; null if the caller should stop retrying.</param>
-        /// <returns>True if signing succeeded; false otherwise (caller should either retry or stop based on <paramref name="signedContent"/>).</returns>
-        private static bool TrySignBomContent(CommonAppSettings appSettings, string filePath, string bomContent, bool isLastAttempt, out string signedContent)
-        {
             try
             {
-                signedContent = sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent);
-                return true;
+                return sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent);
             }
             catch (InvalidOperationException ex)
             {
-                signedContent = HandleSigningAuthenticationFailure(ex, isLastAttempt, bomContent);
-                return false;
+                Logger.Error("SBOM signing failed: Authentication failed. Please rerun the pipeline.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+                return bomContent;
             }
             catch (ArgumentException ex)
             {
                 Logger.Error("SBOM signing failed: Invalid SBOM signing configuration. Please verify the required settings.", ex);
                 environmentHelper.CallEnvironmentExit(-1);
-                signedContent = null;
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Handles a transient SBOM signing authentication failure: waits and signals retry when
-        /// attempts remain, or logs a final failure message and triggers exit on the last attempt.
-        /// </summary>
-        /// <param name="ex">The exception raised by the signing operation.</param>
-        /// <param name="isLastAttempt">Whether this is the final retry attempt.</param>
-        /// <param name="bomContent">The original BOM content, returned unchanged when retrying.</param>
-        /// <returns>The original BOM content if retrying; null if the caller should stop.</returns>
-        private static string HandleSigningAuthenticationFailure(InvalidOperationException ex, bool isLastAttempt, string bomContent)
-        {
-            const int retryDelayMilliseconds = 5000;
-
-            if (!isLastAttempt)
-            {
-                Logger.Debug($"SBOM signing attempt failed. Retrying in {retryDelayMilliseconds / 1000} seconds...", ex);
-                System.Threading.Thread.Sleep(retryDelayMilliseconds);
                 return bomContent;
             }
-
-            Logger.Error("SBOM signing failed: Authentication failed. Please rerun the pipeline.", ex);
-            environmentHelper.CallEnvironmentExit(-1);
-            return null;
         }
 
         /// <summary>

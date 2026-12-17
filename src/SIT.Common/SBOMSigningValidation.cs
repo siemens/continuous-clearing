@@ -101,53 +101,35 @@ namespace SIT.Common
         /// <param name="environmentHelper">Environment helper for exit handling</param>
         public void SigningVerification(CommonAppSettings appSettings, string bomFilePath, IEnvironmentHelper environmentHelper)
         {
-            const int maxAttempts = 2;
-            const int retryDelayMilliseconds = 5000;
-
-            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            try
             {
-                try
-                {
-                    bool validationResult = PerformSbomSigningVerification(appSettings, "Validate", bomFilePath);
+                bool validationResult = PerformSbomSigningVerification(appSettings, "Validate", bomFilePath);
 
-                    if (validationResult)
-                    {
-                        // Validation succeeded - continue
-                        Logger.Info("SBOM Verified successfully.");
-                    }
-                    else
-                    {
-                        Logger.Error("SBOM signature verification failed ");
-                        environmentHelper.CallEnvironmentExit(-1);
-                    }
-
-                    return;
-                }
-                catch (InvalidOperationException ex)
+                if (validationResult)
                 {
-                    if (attempt < maxAttempts)
-                    {
-                        Logger.Warn($"SBOM Verification attempt {attempt} failed. Retrying in {retryDelayMilliseconds / 1000} seconds...", ex);
-                        System.Threading.Thread.Sleep(retryDelayMilliseconds);
-                        continue;
-                    }
-
-                    Logger.Error("SBOM Verification failed: Authentication failed. Please rerun the pipeline.", ex);
-                    environmentHelper.CallEnvironmentExit(-1);
-                    return;
+                    // Validation succeeded - continue
+                    Logger.Info("SBOM Verified successfully.");
                 }
-                catch (FileNotFoundException ex)
+                else
                 {
-                    Logger.Error("SBOM Verification failed: BOM file not found.", ex);
+                    Logger.Error("SBOM signature verification failed ");
                     environmentHelper.CallEnvironmentExit(-1);
-                    return;
                 }
-                catch (ArgumentNullException ex)
-                {
-                    Logger.Error("SBOM Verification failed: Required argument was null.", ex);
-                    environmentHelper.CallEnvironmentExit(-1);
-                    return;
-                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                Logger.Error("SBOM Verification failed: Authentication failed. Please rerun the pipeline.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+            }
+            catch (FileNotFoundException ex)
+            {
+                Logger.Error("SBOM Verification failed: BOM file not found.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+            }
+            catch (ArgumentNullException ex)
+            {
+                Logger.Error("SBOM Verification failed: Required argument was null.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
             }
         }
 
@@ -163,63 +145,48 @@ namespace SIT.Common
         /// <returns>The verified BOM content, or null if verification failed.</returns>
         public string SigningVerificationWithContent(CommonAppSettings appSettings, string bomFilePath, IEnvironmentHelper environmentHelper)
         {
-            const int maxAttempts = 2;
-            const int retryDelayMilliseconds = 5000;
-
-            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            try
             {
-                try
+                var sbomSigningAppSettings = new SBOMSigningVerification.AppSettings
                 {
-                    var sbomSigningAppSettings = new SBOMSigningVerification.AppSettings
-                    {
-                        BomFilePath = bomFilePath,
-                        Operation = OperationType.Validate,
-                        KeyVaultURI = appSettings.SbomSigning.KeyVaultURI,
-                        CertificateName = appSettings.SbomSigning.CertificateName,
-                        ClientId = appSettings.SbomSigning.ClientId,
-                        ClientSecret = appSettings.SbomSigning.ClientSecret,
-                        TenantId = appSettings.SbomSigning.TenantId,
-                        SBOMSignVerify = appSettings.SbomSigning.SBOMSignVerify
-                    };
+                    BomFilePath = bomFilePath,
+                    Operation = OperationType.Validate,
+                    KeyVaultURI = appSettings.SbomSigning.KeyVaultURI,
+                    CertificateName = appSettings.SbomSigning.CertificateName,
+                    ClientId = appSettings.SbomSigning.ClientId,
+                    ClientSecret = appSettings.SbomSigning.ClientSecret,
+                    TenantId = appSettings.SbomSigning.TenantId,
+                    SBOMSignVerify = appSettings.SbomSigning.SBOMSignVerify
+                };
 
-                    var certificateHelper = new CertificateHelper(sbomSigningAppSettings);
-                    var signatureHelper = new SignatureHelper();
-                    var jsonFileHelper = new JsonFileHelper(sbomSigningAppSettings, certificateHelper, signatureHelper);
+                var certificateHelper = new CertificateHelper(sbomSigningAppSettings);
+                var signatureHelper = new SignatureHelper();
+                var jsonFileHelper = new JsonFileHelper(sbomSigningAppSettings, certificateHelper, signatureHelper);
 
-                    (bool isValid, string verifiedContent) = jsonFileHelper.ReadSBOMFile(bomFilePath);
+                (bool isValid, string verifiedContent) = jsonFileHelper.ReadSBOMFile(bomFilePath);
 
-                    if (isValid)
-                    {
-                        Logger.Info("SBOM Verified successfully.");
-                        return verifiedContent;
-                    }
-
-                    Logger.Error("SBOM signature verification failed ");
-                    environmentHelper.CallEnvironmentExit(-1);
-                    return null;
-                }
-                catch (InvalidOperationException ex)
+                if (isValid)
                 {
-                    if (attempt < maxAttempts)
-                    {
-                        Logger.Warn($"SBOM Verification attempt {attempt} failed. Retrying in {retryDelayMilliseconds / 1000} seconds...", ex);
-                        System.Threading.Thread.Sleep(retryDelayMilliseconds);
-                        continue;
-                    }
+                    Logger.Info("SBOM Verified successfully.");
+                    return verifiedContent;
+                }
 
-                    Logger.Error("SBOM Verification failed: Authentication failed. Please rerun the pipeline.", ex);
-                    environmentHelper.CallEnvironmentExit(-1);
-                    return null;
-                }
-                catch (Exception ex) when (ex is FileNotFoundException || ex is ArgumentNullException)
-                {
-                    Logger.Error("SBOM Verification failed: Invalid BOM file or missing argument.", ex);
-                    environmentHelper.CallEnvironmentExit(-1);
-                    return null;
-                }
+                Logger.Error("SBOM signature verification failed ");
+                environmentHelper.CallEnvironmentExit(-1);
+                return null;
             }
-
-            return null;
+            catch (InvalidOperationException ex)
+            {
+                Logger.Error("SBOM Verification failed: Authentication failed. Please rerun the pipeline.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+                return null;
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is ArgumentNullException)
+            {
+                Logger.Error("SBOM Verification failed: Invalid BOM file or missing argument.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+                return null;
+            }
         }
     }
 }
