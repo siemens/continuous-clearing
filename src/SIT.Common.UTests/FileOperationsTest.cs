@@ -97,6 +97,67 @@ namespace SIT.Common.UTest
         }
 
 
+        #region WriteContentToOutputBomFile Tests
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenSBOMSignVerifyIsFalse_WritesFileWithoutSigningOrExit()
+        {
+            // Arrange
+            // SBOMSignVerify=false bypasses the signing/retry block entirely (only logs a warning),
+            // so this path is safely testable without risking a real Environment.Exit call.
+            string outFolder = Path.Combine(Path.GetTempPath(), "FileOperationsTest", Guid.NewGuid().ToString());
+            System.IO.Directory.CreateDirectory(outFolder);
+            var fileOperations = new FileOperations();
+            var appSettings = new SIT.Common.CommonAppSettings
+            {
+                SbomSigning = new SIT.Common.Model.SbomSigningConfig { SBOMSignVerify = false }
+            };
+
+            try
+            {
+                //Act
+                string bomJson = "{\"bomFormat\":\"CycloneDX\",\"components\":[]}";
+                string actual = fileOperations.WriteContentToOutputBomFile(bomJson, outFolder, ".json", "testproject", appSettings);
+
+                //Assert
+                Assert.AreEqual("success", actual);
+                string expectedFilePath = Path.Combine(outFolder, "testproject_.json");
+                Assert.IsTrue(File.Exists(expectedFilePath));
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(outFolder))
+                {
+                    System.IO.Directory.Delete(outFolder, true);
+                }
+            }
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenFolderPathIsInvalid_ReturnsFailure()
+        {
+            //Arrange
+            // Invalid folder path causes File.WriteAllText to throw, which is handled by
+            // ExecuteFileOperation and reported as "failure" without reaching the signing block.
+            string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            string outFolder = Path.GetDirectoryName(exePath);
+            string invalidFolderPath = outFolder + @"\NonExistentFolder\DeeperLevel";
+            var fileOperations = new FileOperations();
+            var appSettings = new SIT.Common.CommonAppSettings
+            {
+                SbomSigning = new SIT.Common.Model.SbomSigningConfig { SBOMSignVerify = false }
+            };
+
+            //Act
+            string bomJson = "{\"bomFormat\":\"CycloneDX\",\"components\":[]}";
+            string actual = fileOperations.WriteContentToOutputBomFile(bomJson, invalidFolderPath, ".json", "testproject", appSettings);
+
+            //Assert
+            Assert.AreEqual("failure", actual);
+        }
+
+        #endregion
+
         [Test]
         public void ExecuteFileOperation_WhenActionThrowsSecurityException_ReturnsFailure()
         {

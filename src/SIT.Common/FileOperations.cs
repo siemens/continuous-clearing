@@ -113,32 +113,102 @@ namespace SIT.Common
                 BackupTheGivenFile(folderPath, fileName);
                 string bomContent = dataToWrite.ToString();
                 bomContent = signatureHelper.RemoveSignature(bomContent);
-                if (appSettings.SbomSigning.SBOMSignVerify)
-                {
-                    try
-                    {
-                        bomContent = sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent);
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        string errorMsg = $"SBOM signing failed: {ex.Message}";
-                        Logger.ErrorFormat(errorMsg);
-                        environmentHelper.CallEnvironmentExit(-1);
-                    }
-                    catch (ArgumentException ex)
-                    {
-                        string errorMsg = $"SBOM signing failed: Configuration error - {ex.Message}";
-                        Logger.ErrorFormat(errorMsg);
-                        environmentHelper.CallEnvironmentExit(-1);
-                    }
-                }
-                else
-                {
-                    Logger.Warn("SBOM signing is mandatory. SBOMSignVerify must be set to true.");
-                }
+                bomContent = SignBomContentWithRetry(appSettings, filePath, bomContent);
+
                 File.WriteAllText(filePath, bomContent);
+
                 Logger.Debug("WriteContentToOutputBomFile():Content successfully written to file.");
             });
+        }
+
+        /// <summary>
+        /// Signs the given BOM content, retrying once on a transient authentication/Key Vault failure.
+        /// </summary>
+        /// <param name="appSettings">Application settings containing signing configuration.</param>
+        /// <param name="filePath">Path to the BOM file being signed.</param>
+        /// <param name="bomContent">The BOM content to sign.</param>
+        /// <returns>The signed BOM content, or the original content if signing is not required.</returns>
+        private static string SignBomContentWithRetry(CommonAppSettings appSettings, string filePath, string bomContent)
+        {
+            if (!appSettings.SbomSigning.SBOMSignVerify)
+            {
+                Logger.Warn("SBOM signing is mandatory. SBOMSignVerify must be set to true.");
+                return bomContent;
+            }
+
+            const int maxAttempts = 2;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                bool isLastAttempt = attempt == maxAttempts;
+
+                if (TrySignBomContent(appSettings, filePath, bomContent, isLastAttempt, out string signedContent))
+                {
+                    return signedContent;
+                }
+
+                if (signedContent == null)
+                {
+                    // Non-retryable failure (config error or final attempt) already logged and exited.
+                    return bomContent;
+                }
+            }
+
+            return bomContent;
+        }
+
+        /// <summary>
+        /// Attempts a single SBOM signing operation.
+        /// </summary>
+        /// <param name="appSettings">Application settings containing signing configuration.</param>
+        /// <param name="filePath">Path to the BOM file being signed.</param>
+        /// <param name="bomContent">The BOM content to sign.</param>
+        /// <param name="isLastAttempt">Whether this is the final retry attempt.</param>
+        /// <param name="signedContent">The signed content on success; null if the caller should stop retrying.</param>
+        /// <returns>True if signing succeeded; false otherwise (caller should either retry or stop based on <paramref name="signedContent"/>).</returns>
+        private static bool TrySignBomContent(CommonAppSettings appSettings, string filePath, string bomContent, bool isLastAttempt, out string signedContent)
+        {
+            try
+            {
+                signedContent = sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent);
+                return true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                signedContent = HandleSigningAuthenticationFailure(ex, isLastAttempt, bomContent);
+                return false;
+            }
+            catch (ArgumentException ex)
+            {
+                Logger.Error("SBOM signing failed: Invalid SBOM signing configuration. Please verify the required settings.", ex);
+                environmentHelper.CallEnvironmentExit(-1);
+                signedContent = null;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Handles a transient SBOM signing authentication failure: waits and signals retry when
+        /// attempts remain, or logs a final failure message and triggers exit on the last attempt.
+        /// </summary>
+        /// <param name="ex">The exception raised by the signing operation.</param>
+        /// <param name="isLastAttempt">Whether this is the final retry attempt.</param>
+        /// <param name="bomContent">The original BOM content, returned unchanged when retrying.</param>
+        /// <returns>The original BOM content if retrying; null if the caller should stop.</returns>
+        private static string HandleSigningAuthenticationFailure(InvalidOperationException ex, bool isLastAttempt, string bomContent)
+        {
+            const int retryDelayMilliseconds = 5000;
+
+            if (!isLastAttempt)
+            {
+                Logger.Debug($"SBOM signing attempt failed. Retrying in {retryDelayMilliseconds / 1000} seconds...", ex);
+                System.Threading.Thread.Sleep(retryDelayMilliseconds);
+                return bomContent;
+            }
+
+            Logger.Error("SBOM signing failed: Authentication failed. Please rerun the pipeline.", ex);
+            environmentHelper.CallEnvironmentExit(-1);
+            return null;
         }
 
         /// <summary>
