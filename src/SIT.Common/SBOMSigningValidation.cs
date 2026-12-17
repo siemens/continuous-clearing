@@ -30,7 +30,7 @@ namespace SIT.Common
         /// For Sign operation: Returns the signed BOM content as string.
         /// For Validate operation: Returns validation result as string ("True" or "False").
         /// </returns>
-        public string PerformSbomOperation(CommonAppSettings appSettings, string operationType, string bomFilePath, string bomContent)
+        public string PerformSbomOperation(CommonAppSettings appSettings, string operationType, string bomFilePath, string bomContent, IEnvironmentHelper environmentHelper = null)
         {
             // Create AppSettings object for SBOMSigning tool
             var sbomSigningAppSettings = new SBOMSigningVerification.AppSettings
@@ -74,9 +74,9 @@ namespace SIT.Common
         /// <param name="bomFilePath">Path to the BOM file.</param>
         /// <param name="bomContent">Optional BOM content for signing.</param>
         /// <returns>Signed BOM content as string.</returns>
-        public string PerformSbomSigning(CommonAppSettings appSettings, string operationType, string bomFilePath, string bomContent)
+        public string PerformSbomSigning(CommonAppSettings appSettings, string operationType, string bomFilePath, string bomContent, IEnvironmentHelper environmentHelper = null)
         {
-            return PerformSbomOperation(appSettings, operationType, bomFilePath, bomContent);
+            return PerformSbomOperation(appSettings, operationType, bomFilePath, bomContent, environmentHelper);
         }
 
         /// <summary>
@@ -86,9 +86,9 @@ namespace SIT.Common
         /// <param name="operationType">Operation type (should be "validate").</param>
         /// <param name="bomFilePath">Path to the BOM file.</param>
         /// <returns>True if validation succeeds; otherwise false.</returns>
-        public bool PerformSbomSigningVerification(CommonAppSettings appSettings, string operationType, string bomFilePath)
+        public bool PerformSbomSigningVerification(CommonAppSettings appSettings, string operationType, string bomFilePath, IEnvironmentHelper environmentHelper = null)
         {
-            string result = PerformSbomOperation(appSettings, operationType, bomFilePath, null);
+            string result = PerformSbomOperation(appSettings, operationType, bomFilePath, null, environmentHelper);
             return bool.TryParse(result, out bool isValid) && isValid;
         }
 
@@ -103,7 +103,7 @@ namespace SIT.Common
         {
             try
             {
-                bool validationResult = PerformSbomSigningVerification(appSettings, "Validate", bomFilePath);
+                bool validationResult = PerformSbomSigningVerification(appSettings, "Validate", bomFilePath, environmentHelper);
 
                 if (validationResult)
                 {

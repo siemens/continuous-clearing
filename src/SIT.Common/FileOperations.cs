@@ -139,7 +139,7 @@ namespace SIT.Common
 
             try
             {
-                return sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent);
+                return sbomSigningValidation.PerformSbomSigning(appSettings, "sign", filePath, bomContent, environmentHelper);
             }
             catch (InvalidOperationException ex)
             {
