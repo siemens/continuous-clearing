@@ -32,6 +32,8 @@ namespace SIT.Common
         /// </returns>
         public string PerformSbomOperation(CommonAppSettings appSettings, string operationType, string bomFilePath, string bomContent, IEnvironmentHelper environmentHelper = null)
         {
+            Logger.DebugFormat("SBOM {0} operation started for file '{1}'.", operationType, bomFilePath);
+
             // Create AppSettings object for SBOMSigning tool
             var sbomSigningAppSettings = new SBOMSigningVerification.AppSettings
             {
@@ -53,13 +55,17 @@ namespace SIT.Common
 
             if ((int)sbomSigningAppSettings.Operation == (int)OperationType.Sign)
             {
+                Logger.DebugFormat("Signing SBOM content for file '{0}' using certificate '{1}'.", bomFilePath, sbomSigningAppSettings.CertificateName);
                 string signedBom = jsonFileHelper.SignSBOMFile();
+                Logger.DebugFormat("SBOM signing completed successfully for file '{0}'.", bomFilePath);
                 return signedBom;
             }
             else if ((int)sbomSigningAppSettings.Operation == (int)OperationType.Validate)
 
             {
+                Logger.DebugFormat("Validating SBOM signature for file '{0}' using certificate '{1}'.", sbomSigningAppSettings.BomFilePath, sbomSigningAppSettings.CertificateName);
                 (bool isValid, _) = jsonFileHelper.ReadSBOMFile(sbomSigningAppSettings.BomFilePath);
+                Logger.DebugFormat("SBOM signature validation for file '{0}' completed with result: {1}.", sbomSigningAppSettings.BomFilePath, isValid);
                 return isValid.ToString();
             }
 
@@ -101,6 +107,7 @@ namespace SIT.Common
         /// <param name="environmentHelper">Environment helper for exit handling</param>
         public void SigningVerification(CommonAppSettings appSettings, string bomFilePath, IEnvironmentHelper environmentHelper)
         {
+            Logger.DebugFormat("Starting SBOM signing verification process for file '{0}'.", bomFilePath);
             try
             {
                 bool validationResult = PerformSbomSigningVerification(appSettings, "Validate", bomFilePath, environmentHelper);
@@ -145,6 +152,7 @@ namespace SIT.Common
         /// <returns>The verified BOM content, or null if verification failed.</returns>
         public string SigningVerificationWithContent(CommonAppSettings appSettings, string bomFilePath, IEnvironmentHelper environmentHelper)
         {
+            Logger.DebugFormat("Starting SBOM signing verification (with content) process for file '{0}'.", bomFilePath);
             try
             {
                 var sbomSigningAppSettings = new SBOMSigningVerification.AppSettings
@@ -163,6 +171,7 @@ namespace SIT.Common
                 var signatureHelper = new SignatureHelper();
                 var jsonFileHelper = new JsonFileHelper(sbomSigningAppSettings, certificateHelper, signatureHelper);
 
+                Logger.DebugFormat("Validating SBOM signature for file '{0}' using certificate '{1}'.", bomFilePath, sbomSigningAppSettings.CertificateName);
                 (bool isValid, string verifiedContent) = jsonFileHelper.ReadSBOMFile(bomFilePath);
 
                 if (isValid)

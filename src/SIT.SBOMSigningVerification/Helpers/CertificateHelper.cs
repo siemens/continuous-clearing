@@ -33,7 +33,7 @@ namespace SIT.SBOMSigningVerification.Helpers
         /// terminate on fatal signing/verification failures (e.g. production pipelines) should pass
         /// an explicit exit action such as <c>environmentHelper.CallEnvironmentExit</c>.
         /// </param>
-        public CertificateHelper(AppSettings commonAppSettings, Action<int> exitAction = null)
+        public CertificateHelper(AppSettings commonAppSettings, Action<int>? exitAction = null)
         {
             appSettings = commonAppSettings;
             this.exitAction = exitAction ?? (_ => { });
