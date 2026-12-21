@@ -354,12 +354,6 @@ namespace SIT.Common.Constants
         /// </summary>
         public const string NameAspnetCore = "ASP.NET Core";
 
-        /// <summary>
-        /// Hardcoded sourcecode URL templates for well-known .NET framework parent components that are
-        /// not resolvable via the standard NuGet nuspec lookup.
-        /// Each template contains a "{0}" placeholder to be substituted with the component version.
-        /// </summary>
-       
         #endregion
 
         #region Properties
