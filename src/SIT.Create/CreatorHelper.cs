@@ -143,7 +143,11 @@ namespace SIT.Create
             {
                 downloadPath = await GetAttachmentUrlList(component, localPathforDownload);
                 downloadPath = ConvertZipToTarGzIfNeeded(downloadPath);
-
+            }
+            else if (TryGetDotNetParentSourceUrl(component.ParentName, component.Version, out _))
+            {
+                downloadPath = await GetAttachmentUrlList(component, localPathforDownload, GetComponentZipFileName(component));
+                downloadPath = ConvertZipToTarGzIfNeeded(downloadPath);
             }
             else if (component.ReleaseExternalId.Contains(Dataconstant.PurlCheck()[Dataconstant.ConanProjectType]))
             {
@@ -366,17 +370,33 @@ namespace SIT.Create
         }
 
         /// <summary>
+        /// Gets the zip file name in the format {ComponentName}-{Version}.zip
+        /// </summary>
+        /// <param name="component"></param>
+        /// <returns>file name</returns>
+        private static string GetComponentZipFileName(ComparisonBomData component)
+        {
+            string fileName = $"{component.Name}-{component.Version}{FileConstant.ZipFileExtension}";
+            foreach (char invalidChar in Path.GetInvalidFileNameChars())
+            {
+                fileName = fileName.Replace(invalidChar, '_');
+            }
+
+            return fileName;
+        }
+
+        /// <summary>
         /// Gets Attachment Url List
         /// </summary>
         /// <param name="component"></param>
         /// <param name="localPathforDownload"></param>
         /// <returns>task that returns asynchronous operation</returns>
-        private static async Task<string> GetAttachmentUrlList(ComparisonBomData component, string localPathforDownload)
+        private static async Task<string> GetAttachmentUrlList(ComparisonBomData component, string localPathforDownload, string fileName = null)
         {
             string downloadPath = string.Empty;
             try
             {
-                string componenetFullName = UrlHelper.GetCorrectFileExtension(component.SourceUrl);
+                string componenetFullName = string.IsNullOrEmpty(fileName) ? UrlHelper.GetCorrectFileExtension(component.SourceUrl) : fileName;
                 string downloadFilePath = $"{localPathforDownload}{componenetFullName}";
                 Directory.CreateDirectory(Path.GetDirectoryName(downloadFilePath));
 
@@ -449,6 +469,7 @@ namespace SIT.Create
                 {
                     Name = item.Name,
                     Group = item.Group,
+                    ParentName = GetParentName(item),
                     Version = item.Version,
                     ComponentExternalId = item.ComponentExternalId,
                     ReleaseExternalId = item.ReleaseExternalId,
@@ -475,12 +496,88 @@ namespace SIT.Create
                 {
                     mapper.DownloadUrl = GetComponentDownloadUrl(mapper, item, repo, releasesInfo);
                 }
+                if (TryGetDotNetParentSourceUrl(mapper.ParentName, item.Version, out string dotNetSourceUrl))
+                {
+                    mapper.SourceUrl = dotNetSourceUrl;
+                    mapper.DownloadUrl = dotNetSourceUrl;
+                }
                 SetMapperStatus(mapper, releasesInfo);
                 Logger.DebugFormat("Sw360 availability status for Name {0}: {1}={2} - Version {3}: {4}={5}", mapper.Name, mapper.ComponentExternalId, mapper.ComponentStatus, mapper.Version, mapper.ReleaseExternalId, mapper.ReleaseStatus);
                 comparisonBomData[index] = mapper;
             }));
             return comparisonBomData.ToList();
         }
+
+        /// <summary>
+        /// Gets the parent name of the component from the SW360 available components list
+        /// </summary>
+        /// <param name="item"></param>
+        /// <returns>parent name</returns>
+        private string GetParentName(Components item)
+        {
+            if (!string.IsNullOrWhiteSpace(item.ParentName))
+            {
+                return item.ParentName;
+            }
+
+            string releaseParent = componentsAvailableInSw360
+                .Where(x => !string.IsNullOrWhiteSpace(x.ParentName)
+                    && !string.IsNullOrEmpty(x.Version)
+                    && ((!string.IsNullOrEmpty(x.ReleaseExternalId) && x.ReleaseExternalId.Equals(item.ReleaseExternalId, StringComparison.InvariantCultureIgnoreCase))
+                        || (string.Equals(x.Name?.Trim(), item.Name?.Trim(), StringComparison.InvariantCultureIgnoreCase)
+                            && string.Equals(x.Version?.Trim(), item.Version?.Trim(), StringComparison.InvariantCultureIgnoreCase))))
+                .Select(x => x.ParentName)
+                .FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(releaseParent))
+            {
+                return releaseParent;
+            }
+
+            return componentsAvailableInSw360
+                .Where(x => !string.IsNullOrWhiteSpace(x.ParentName)
+                    && ((!string.IsNullOrEmpty(x.ComponentExternalId) && x.ComponentExternalId.Equals(item.ComponentExternalId, StringComparison.InvariantCultureIgnoreCase))
+                        || string.Equals(x.Name?.Trim(), item.Name?.Trim(), StringComparison.InvariantCultureIgnoreCase)))
+                .Select(x => x.ParentName)
+                .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Gets formatted source url for .NET parent components
+        /// </summary>
+        /// <param name="parentName"></param>
+        /// <param name="version"></param>
+        /// <param name="url"></param>
+        /// <returns>true if parent is a .NET parent component</returns>
+        private static bool TryGetDotNetParentSourceUrl(string parentName, string version, out string url)
+        {
+            url = string.Empty;
+            if (string.IsNullOrWhiteSpace(parentName) || string.IsNullOrWhiteSpace(version))
+            {
+                return false;
+            }
+
+            foreach ((string name, string template) in GetDotNetParentTemplates())
+            {
+                if (parentName.Equals(name, StringComparison.OrdinalIgnoreCase))
+                {
+                    url = string.Format(template, version);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Gets the .NET parent component names with their source url templates
+        /// </summary>
+        /// <returns>list of parent name and template pairs</returns>
+        private static (string Name, string Template)[] GetDotNetParentTemplates() =>
+        [
+            (Dataconstant.NameNetRuntime, CommonAppSettings.NetRuntimeSourceUrlTemplate),
+            (Dataconstant.NameNetDesktopRuntime, CommonAppSettings.NetDesktopRuntimeSourceUrlTemplate),
+            (Dataconstant.NameAspnetCore, CommonAppSettings.AspnetCoreSourceUrlTemplate)
+        ];
 
         /// <summary>
         /// Sets Debia nUrls
