@@ -1,4 +1,4 @@
-﻿// --------------------------------------------------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------------------
 // SPDX-FileCopyrightText: 2026 Siemens AG
 //
 //  SPDX-License-Identifier: MIT
@@ -20,6 +20,7 @@ namespace SIT.Common
     public class SbomSigningValidation : ISbomSigningValidation
     {
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private const string VerificationAuthFailedMessage = "SBOM verification authentication failed. Please rerun the pipeline.";
 
         /// <summary>
         /// Performs SBOM signing or validation based on operation type.
@@ -122,7 +123,7 @@ namespace SIT.Common
             catch (InvalidOperationException ex)
             {
                 Logger.Debug("SBOM verification failed with exception details.", ex);
-                Logger.Error("SBOM verification authentication failed. Please rerun the pipeline.");
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
             catch (FileNotFoundException ex)
@@ -140,7 +141,7 @@ namespace SIT.Common
             catch (Exception ex) when (ex is RequestFailedException || ex is AuthenticationFailedException || ex is CredentialUnavailableException || ex is FormatException)
             {
                 Logger.Debug("SBOM verification failed with Azure exception details.", ex);
-                Logger.Error("SBOM verification authentication failed. Please rerun the pipeline.");
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
         }
@@ -189,7 +190,7 @@ namespace SIT.Common
             catch (InvalidOperationException ex)
             {
                 Logger.Debug("SBOM verification failed with exception details.", ex);
-                Logger.Error("SBOM verification authentication failed. Please rerun the pipeline.");
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
             catch (Exception ex) when (ex is FileNotFoundException || ex is ArgumentNullException)
@@ -201,7 +202,7 @@ namespace SIT.Common
             catch (Exception ex) when (ex is RequestFailedException || ex is AuthenticationFailedException || ex is CredentialUnavailableException || ex is FormatException)
             {
                 Logger.Debug("SBOM verification failed with Azure exception details.", ex);
-                Logger.Error("SBOM verification authentication failed. Please rerun the pipeline.");
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
             return null;

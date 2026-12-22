@@ -24,16 +24,22 @@ namespace SIT.Common
     /// <summary>
     /// FileOperations class - responsible for writing , reading the file
     /// </summary>
-    public class FileOperations : IFileOperations
+    public class FileOperations(IEnvironmentHelper environmentHelper, ISbomSigningValidation sbomSigningValidation) : IFileOperations
     {
         #region Fields
 
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly EnvironmentHelper environmentHelper = new EnvironmentHelper();
-        static readonly SbomSigningValidation sbomSigningValidation = new();
         private static readonly SignatureHelper signatureHelper = new();
         private const string ResultFailure = "failure";
         private const string ResultSuccess = "success";
+        #endregion
+
+        #region Constructors
+
+        public FileOperations() : this(new EnvironmentHelper(), new SbomSigningValidation())
+        {
+        }
+
         #endregion
 
         #region Properties

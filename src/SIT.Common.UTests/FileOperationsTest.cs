@@ -5,7 +5,9 @@
 // --------------------------------------------------------------------------------------------------------------------
 
 using CycloneDX.Models;
+using Moq;
 using NUnit.Framework;
+using SIT.Common.Interface;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -399,5 +401,128 @@ namespace SIT.Common.UTest
             var parameters = new object[] { components, comparisonData };
             method.Invoke(null, parameters);
         }
+
+        #region WriteContentToOutputBomFile signing failure tests
+
+        private string _signingTempDir;
+
+        [TearDown]
+        public void SigningTearDown()
+        {
+            if (_signingTempDir != null && System.IO.Directory.Exists(_signingTempDir))
+            {
+                System.IO.Directory.Delete(_signingTempDir, true);
+            }
+            _signingTempDir = null;
+        }
+
+        private string RunSigning(
+            Mock<ISbomSigningValidation> signing,
+            Mock<IEnvironmentHelper> env,
+            bool signVerify = true)
+        {
+            _signingTempDir = Path.Combine(Path.GetTempPath(), "FileOpsSigning", Guid.NewGuid().ToString());
+            System.IO.Directory.CreateDirectory(_signingTempDir);
+            var appSettings = new CommonAppSettings
+            {
+                SbomSigning = new SIT.Common.Model.SbomSigningConfig { SBOMSignVerify = signVerify }
+            };
+            var fileOperations = new FileOperations(env.Object, signing.Object);
+            return fileOperations.WriteContentToOutputBomFile("{}", _signingTempDir, "bom.json", "proj", appSettings);
+        }
+
+        private static Mock<ISbomSigningValidation> SigningThrows(Exception ex)
+        {
+            var signing = new Mock<ISbomSigningValidation>();
+            signing.Setup(s => s.PerformSbomSigning(It.IsAny<CommonAppSettings>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                   .Throws(ex);
+            return signing;
+        }
+
+        private static Azure.RequestFailedException CreateForbiddenException() =>
+            new Azure.RequestFailedException(403, "{\"error\":{\"code\":\"Forbidden\",\"message\":\"Client address is not authorized {ip}\"}}");
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenRequestFailedWithJsonBraces_DoesNotThrowAndExitsOnce()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = SigningThrows(CreateForbiddenException());
+
+            Assert.DoesNotThrow(() => RunSigning(signing, env));
+
+            env.Verify(e => e.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenAuthenticationFailed_DoesNotThrowAndExitsOnce()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = SigningThrows(new Azure.Identity.AuthenticationFailedException("auth {failed}"));
+
+            Assert.DoesNotThrow(() => RunSigning(signing, env));
+
+            env.Verify(e => e.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenCredentialUnavailable_DoesNotThrowAndExitsOnce()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = SigningThrows(new Azure.Identity.CredentialUnavailableException("unavailable {x}"));
+
+            Assert.DoesNotThrow(() => RunSigning(signing, env));
+
+            env.Verify(e => e.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenInvalidOperation_DoesNotThrowAndExitsOnce()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = SigningThrows(new InvalidOperationException("empty {signature}"));
+
+            Assert.DoesNotThrow(() => RunSigning(signing, env));
+
+            env.Verify(e => e.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenConfigurationInvalid_DoesNotThrowAndExitsOnce()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = SigningThrows(new ArgumentException("missing {TenantId}"));
+
+            Assert.DoesNotThrow(() => RunSigning(signing, env));
+
+            env.Verify(e => e.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenSigningSucceeds_DoesNotExit()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = new Mock<ISbomSigningValidation>();
+            signing.Setup(s => s.PerformSbomSigning(It.IsAny<CommonAppSettings>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                   .Returns("{\"signed\":true}");
+
+            string result = RunSigning(signing, env);
+
+            Assert.That(result, Is.EqualTo("success"));
+            env.Verify(e => e.CallEnvironmentExit(It.IsAny<int>()), Times.Never);
+        }
+
+        [Test]
+        public void WriteContentToOutputBomFile_WhenSignVerifyDisabled_DoesNotSignOrExit()
+        {
+            var env = new Mock<IEnvironmentHelper>();
+            var signing = new Mock<ISbomSigningValidation>();
+
+            RunSigning(signing, env, signVerify: false);
+
+            signing.Verify(s => s.PerformSbomSigning(It.IsAny<CommonAppSettings>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            env.Verify(e => e.CallEnvironmentExit(It.IsAny<int>()), Times.Never);
+        }
+
+        #endregion
     }
 }
