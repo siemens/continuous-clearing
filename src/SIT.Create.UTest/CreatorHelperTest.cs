@@ -89,7 +89,6 @@ namespace SIT.Create.UTest
             //Assert
             Assert.That(attachmentUrlList.ContainsKey("SOURCE"));
         }
-
         [Test]
         public async Task DownloadReleaseAttachmentSource_ForCargoPackage_ReturnSuccess()
         {
