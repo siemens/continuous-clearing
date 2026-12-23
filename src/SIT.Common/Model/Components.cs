@@ -143,6 +143,12 @@ namespace SIT.Common.Model
         [JsonIgnore]
         public string ComponentId { get; set; }
 
+        /// <summary>
+        /// Gets or sets the parent component name.
+        /// </summary>
+        [JsonIgnore]
+        public string ParentName { get; set; }
+
         #endregion
     }
 }

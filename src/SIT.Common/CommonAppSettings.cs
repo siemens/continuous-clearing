@@ -33,6 +33,9 @@ namespace SIT.Common
 
         public static string SourceUrlForCargo { get; set; } = $"api/v1/crates/";
         public static string SourceBaseUrlForCargo { get; set; } = $"https://crates.io";
+        public static string NetRuntimeSourceUrlTemplate { get; set; } = "https://github.com/dotnet/runtime/archive/refs/tags/v{0}.zip";
+        public static string AspnetCoreSourceUrlTemplate { get; set; } = "https://github.com/dotnet/aspnetcore/archive/refs/tags/v{0}.zip";
+        public static string NetDesktopRuntimeSourceUrlTemplate { get; set; } = "https://github.com/dotnet/windowsdesktop/archive/refs/tags/v{0}.zip";
         public bool Verbose { get; set; } = false;
         private string m_ProjectType;
         public CommonAppSettings()

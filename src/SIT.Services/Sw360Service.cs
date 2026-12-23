@@ -629,7 +629,8 @@ namespace SIT.Services
                         Version = string.Empty,
                         ReleaseLink = string.Empty,
                         ComponentExternalId = componentToBomData.ComponentExternalId,
-                        ReleaseExternalId = string.Empty
+                        ReleaseExternalId = string.Empty,
+                        ParentName = componentstatus.Sw360components?.Name
                     });
                 }
                 Logger.DebugFormat("CheckComponentExistenceByExternalId():Identified Component status through External Id :{0}", componentstatus.isComponentExist);
@@ -669,9 +670,10 @@ namespace SIT.Services
                     {
                         Name = componentToBomData.Name,
                         Version = componentToBomData.Version,
-                        ReleaseLink = releaseStatus.sw360Releases.Links?.Self?.Href,
+                        ReleaseLink = releaseStatus.sw360Releases?.Links?.Self?.Href,
                         ReleaseExternalId = componentToBomData.ReleaseExternalId,
-                        ComponentExternalId = componentToBomData.ComponentExternalId
+                        ComponentExternalId = componentToBomData.ComponentExternalId,
+                        ParentName = releaseStatus.sw360Releases?.Name
                     });
                 }
                 Logger.DebugFormat("CheckReleaseExistenceByExternalId():Identified release status through External Id :{0}", releaseStatus.isReleaseExist);
