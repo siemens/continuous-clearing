@@ -102,6 +102,11 @@ namespace SIT.Upload
                     components.Path = GetPackagePath(components, aqlResult, item);
                     components.CopyPackageApiUrl = GetCopyURL(components);
                     components.MovePackageApiUrl = GetMoveURL(components);
+                    if (components.ComponentType == Conan)
+                    {
+                        // Add a wild card to the path end for jFrog AQL query search
+                        components.Path = $"{components.Path}/*";
+                    }
                     components.JfrogPackageName = GetJfrogPackageName(components);
                     components.JfrogRepoPath = GetJfrogRepPath(components);
                     componentsToBeUploaded.Add(components);
@@ -376,8 +381,6 @@ namespace SIT.Upload
             {
                 url = $"{component.JfrogApi}{ApiConstant.CopyPackageApi}{component.SrcRepoName}/{component.Path}" +
                $"?to=/{component.DestRepoName}/{component.Path}";
-                // Add a wild card to the path end for jFrog AQL query search
-                component.Path = $"{component.Path}/*";
             }
             else if (component.ComponentType == Debian)
             {
@@ -430,8 +433,6 @@ namespace SIT.Upload
             {
                 url = $"{component.JfrogApi}{ApiConstant.MovePackageApi}{component.SrcRepoName}/{component.Path}" +
                $"?to=/{component.DestRepoName}/{component.Path}";
-                // Add a wild card to the path end for jFrog AQL query search
-                component.Path = $"{component.Path}/*";
             }
             else if (component.ComponentType == Debian)
             {
