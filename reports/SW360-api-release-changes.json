@@ -1,0 +1,785 @@
+{
+  "repository": "eclipse-sw360/sw360",
+  "oldRelease": "sw360-20.1.0",
+  "newRelease": "sw360-20.1.1",
+  "openAPIVersion": "20.1.393",
+  "generatedAt": "2026-12-04T07:57:12.378Z",
+  "comparisonConfidence": "High",
+  "summary": {
+    "addedApis": 3,
+    "removedApis": 0,
+    "modifiedApis": 32,
+    "breakingChanges": 1
+  },
+  "apiChanges": [
+    {
+      "apiId": "PUT:/projects/{id}/attachmentUsage",
+      "method": "PUT",
+      "path": "/projects/{id}/attachmentUsage",
+      "changeType": "Added",
+      "severity": "Low",
+      "breakingChange": false,
+      "description": "Operation exists only in the newer SW360 release."
+    },
+    {
+      "apiId": "POST:/vulnerabilities",
+      "method": "POST",
+      "path": "/vulnerabilities",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.releases[].attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/releases",
+      "method": "GET",
+      "path": "/releases",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/releases",
+      "method": "POST",
+      "path": "/releases",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/releases/{releaseId}/attachments",
+      "method": "POST",
+      "path": "/releases/{releaseId}/attachments",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachment.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/projects",
+      "method": "GET",
+      "path": "/projects",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/projects/{projectId}/attachments",
+      "method": "POST",
+      "path": "/projects/{projectId}/attachments",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachment.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/projects/{id}/linkProjects",
+      "method": "POST",
+      "path": "/projects/{id}/linkProjects",
+      "changeType": "Modified",
+      "modificationType": "StatusCode",
+      "description": "Runtime OpenAPI contract changed: StatusCode.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "statusCodeChanges": {
+          "added": [
+            "409"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "apiId": "GET:/packages",
+      "method": "GET",
+      "path": "/packages",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/packages",
+      "method": "POST",
+      "path": "/packages",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.release.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/components",
+      "method": "GET",
+      "path": "/components",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "POST:/components/{componentId}/attachments",
+      "method": "POST",
+      "path": "/components/{componentId}/attachments",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachment.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/vulnerabilities/{externalId}",
+      "method": "PATCH",
+      "path": "/vulnerabilities/{externalId}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.releases[].attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/vendors/{id}",
+      "method": "PATCH",
+      "path": "/vendors/{id}",
+      "changeType": "Modified",
+      "modificationType": "StatusCode",
+      "description": "Runtime OpenAPI contract changed: StatusCode.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "statusCodeChanges": {
+          "added": [
+            "404"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "apiId": "PATCH:/releases/{id}",
+      "method": "PATCH",
+      "path": "/releases/{id}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/releases/{id}/attachment/{attachmentId}",
+      "method": "PATCH",
+      "path": "/releases/{id}/attachment/{attachmentId}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/releases/mergereleases",
+      "method": "PATCH",
+      "path": "/releases/mergereleases",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/projects/{id}",
+      "method": "PATCH",
+      "path": "/projects/{id}",
+      "changeType": "Modified",
+      "modificationType": "StatusCode",
+      "description": "Runtime OpenAPI contract changed: StatusCode.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "statusCodeChanges": {
+          "added": [
+            "403"
+          ],
+          "removed": []
+        }
+      }
+    },
+    {
+      "apiId": "PATCH:/projects/{id}/updateObligation",
+      "method": "PATCH",
+      "path": "/projects/{id}/updateObligation",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Changed",
+            "name": "obligationLevel",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/projects/{id}/attachment/{attachmentId}",
+      "method": "PATCH",
+      "path": "/projects/{id}/attachment/{attachmentId}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/projects/network/{id}",
+      "method": "PATCH",
+      "path": "/projects/network/{id}",
+      "changeType": "Modified",
+      "modificationType": "StatusCode+ResponseSchema",
+      "description": "Runtime OpenAPI contract changed: StatusCode, ResponseSchema.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "statusCodeChanges": {
+          "added": [
+            "202",
+            "403"
+          ],
+          "removed": []
+        },
+        "responseSchemaChanges": [
+          {
+            "status": "200",
+            "before": "{\"content\":{},\"description\":\"OK\"}",
+            "after": "{\"content\":{},\"description\":\"Project successfully updated\"}"
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/packages/{id}",
+      "method": "PATCH",
+      "path": "/packages/{id}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.release.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/components/{id}",
+      "method": "PATCH",
+      "path": "/components/{id}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/components/{id}/attachment/{attachmentId}",
+      "method": "PATCH",
+      "path": "/components/{id}/attachment/{attachmentId}",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/components/splitComponents",
+      "method": "PATCH",
+      "path": "/components/splitComponents",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.srcComponent.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "PATCH:/components/mergecomponents",
+      "method": "PATCH",
+      "path": "/components/mergecomponents",
+      "changeType": "Modified",
+      "modificationType": "Enum",
+      "description": "Runtime OpenAPI contract changed: Enum.",
+      "severity": "Medium",
+      "breakingChange": false,
+      "details": {
+        "enumChanges": [
+          {
+            "field": "request.attachments[].attachmentType",
+            "added": [
+              "ADS_JSON"
+            ],
+            "removed": []
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/reports",
+      "method": "GET",
+      "path": "/reports",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Changed",
+            "name": "selectedRelRelationship",
+            "in": "query"
+          },
+          {
+            "change": "Added",
+            "name": "selectedProjectRelationship",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Changed",
+            "name": "format",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/reports/download",
+      "method": "GET",
+      "path": "/reports/download",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "format",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/releases/{id}/fossology",
+      "method": "GET",
+      "path": "/releases/{id}/fossology",
+      "changeType": "Added",
+      "severity": "Low",
+      "breakingChange": false,
+      "description": "Operation exists only in the newer SW360 release."
+    },
+    {
+      "apiId": "GET:/releases/{id}/adsInformation",
+      "method": "GET",
+      "path": "/releases/{id}/adsInformation",
+      "changeType": "Added",
+      "severity": "Low",
+      "breakingChange": false,
+      "description": "Operation exists only in the newer SW360 release."
+    },
+    {
+      "apiId": "GET:/projects/{id}/releases/ecc",
+      "method": "GET",
+      "path": "/projects/{id}/releases/ecc",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "High",
+      "breakingChange": true,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Removed",
+            "name": "pageable",
+            "in": "query",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/moderationrequest",
+      "method": "GET",
+      "path": "/moderationrequest",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Changed",
+            "name": "moderationState",
+            "in": "query"
+          },
+          {
+            "change": "Changed",
+            "name": "requestDate",
+            "in": "query"
+          },
+          {
+            "change": "Changed",
+            "name": "luceneSearch",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/ecc",
+      "method": "GET",
+      "path": "/ecc",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/components/{id}/releases",
+      "method": "GET",
+      "path": "/components/{id}/releases",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "searchText",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "luceneSearch",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "apiId": "GET:/clearingrequests",
+      "method": "GET",
+      "path": "/clearingrequests",
+      "changeType": "Modified",
+      "modificationType": "Parameter",
+      "description": "Runtime OpenAPI contract changed: Parameter.",
+      "severity": "Low",
+      "breakingChange": false,
+      "details": {
+        "parameterChanges": [
+          {
+            "change": "Added",
+            "name": "priority",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "clearingType",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "group",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "dateField",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "fromDate",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "toDate",
+            "in": "query",
+            "required": false
+          },
+          {
+            "change": "Added",
+            "name": "days",
+            "in": "query",
+            "required": false
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "The live latest specification uses info.version 20.1.393; this value is metadata and does not identify the sw360-20.1.1 release tag.",
+    "The old 20.1.0 specification was obtained from the exact runtime image ghcr.io/eclipse-sw360/sw360:sw360-20.1.0 and the live 20.1.393 specification came from the live endpoint."
+  ],
+  "provenance": {
+    "oldSpecification": {
+      "source": "runtime-api-docs",
+      "image": "ghcr.io/eclipse-sw360/sw360:sw360-20.1.0",
+      "infoVersion": "20.1.0"
+    },
+    "latestSpecification": {
+      "source": "runtime-api-docs-live",
+      "endpoint": "https://sw360.siemens.com/resource/v3/api-docs",
+      "infoVersion": "20.1.393"
+    }
+  },
+  "releaseDates": {
+    "oldRelease": "2026-07-29",
+    "newRelease": "2026-08-24"
+  }
+}

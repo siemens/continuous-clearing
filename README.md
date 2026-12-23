@@ -144,6 +144,12 @@ nuget pack CA.nuspec
  ```
  ![](doc/gifs/NugetBuild.gif)
  
+# SW360 Agent Workflow
+
+The repository includes VS Code Copilot custom agents for release analysis, application dependency discovery, compatibility assessment, implementation planning, testing, review, and publication.
+
+See [doc/agent.md](doc/agent.md) for installation in another project, the end-to-end run sequence, approval gates, output files, and cleanup requirements.
+
 # Contribute
 
 Improvements are always welcome! Feel free to log a bug, write a suggestion or
