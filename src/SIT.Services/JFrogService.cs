@@ -44,14 +44,21 @@ namespace SIT.Services
             try
             {
                 httpResponseMessage = await apiCall(repoName);
-                await LogHandlingHelper.HttpResponseHandling("Response of component data", $"MethodName:GetInternalComponentDataByRepo()", httpResponseMessage);
                 if (httpResponseMessage == null || !httpResponseMessage.IsSuccessStatusCode)
                 {
+                    await LogHandlingHelper.HttpResponseHandling("Response of component data", $"MethodName:GetInternalComponentDataByRepo()", httpResponseMessage);
                     return new List<AqlResult>();
                 }
 
-                string stringData = httpResponseMessage.Content?.ReadAsStringAsync()?.Result ?? string.Empty;
-                var aqlResponse = JsonConvert.DeserializeObject<AqlResponse>(stringData);
+                LogHandlingHelper.Logger.DebugFormat("Component data received for repo '{0}' (response body not logged to limit memory use)", repoName);
+                AqlResponse aqlResponse = null;
+                if (httpResponseMessage.Content != null)
+                {
+                    using System.IO.Stream stream = await httpResponseMessage.Content.ReadAsStreamAsync();
+                    using System.IO.StreamReader streamReader = new(stream);
+                    using JsonTextReader jsonReader = new(streamReader);
+                    aqlResponse = JsonSerializer.CreateDefault().Deserialize<AqlResponse>(jsonReader);
+                }
                 aqlResult = aqlResponse?.Results ?? new List<AqlResult>();
 
                 // Server truncated results at aql.search.query.max.limit; narrow the query or paginate to retrieve the rest.

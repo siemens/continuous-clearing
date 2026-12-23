@@ -339,6 +339,21 @@ namespace SIT.Common.Constants
         /// <summary>Placeholder value returned by the Tommy TOML library when a key is absent.</summary>
         public const string TommyLazyPlaceholder = "Tommy.TomlLazy";
 
+        /// <summary>
+        /// Parent component name: .NET Runtime.
+        /// </summary>
+        public const string NameNetRuntime = ".Net Runtime";
+
+        /// <summary>
+        /// Parent component name: .NET WindowsDesktop Runtime.
+        /// </summary>
+        public const string NameNetDesktopRuntime = ".NET WindowsDesktop";
+
+        /// <summary>
+        /// Parent component name: ASP.NET Core.
+        /// </summary>
+        public const string NameAspnetCore = "ASP.NET Core";
+
         #endregion
 
         #region Properties

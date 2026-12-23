@@ -264,6 +264,216 @@ namespace SIT.Create.UTest
             Assert.That(attachmentUrlList, Is.Not.Null);
         }
 
+        private static (bool Result, string Url) InvokeTryGetDotNetParentSourceUrl(string parentName, string version)
+        {
+            var method = typeof(CreatorHelper).GetMethod(
+                "TryGetDotNetParentSourceUrl",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            object[] args = { parentName, version, null };
+            bool result = (bool)method.Invoke(null, args);
+            return (result, (string)args[2]);
+        }
+
+        [TestCase(".Net Runtime", "8.0.5", "https://github.com/dotnet/runtime/archive/refs/tags/v8.0.5.zip")]
+        [TestCase(".NET WindowsDesktop", "8.0.5", "https://github.com/dotnet/windowsdesktop/archive/refs/tags/v8.0.5.zip")]
+        [TestCase("ASP.NET Core", "8.0.5", "https://github.com/dotnet/aspnetcore/archive/refs/tags/v8.0.5.zip")]
+        [TestCase("asp.net core", "8.0.5", "https://github.com/dotnet/aspnetcore/archive/refs/tags/v8.0.5.zip")]
+        public void TryGetDotNetParentSourceUrl_ForDotNetParent_ReturnsFormattedUrl(string parentName, string version, string expected)
+        {
+            var (result, url) = InvokeTryGetDotNetParentSourceUrl(parentName, version);
+
+            Assert.That(result, Is.True);
+            Assert.That(url, Is.EqualTo(expected));
+        }
+
+        [TestCase("Other Parent", "8.0.5")]
+        [TestCase(null, "8.0.5")]
+        [TestCase(".Net Runtime", "")]
+        [TestCase(".Net Runtime", null)]
+        public void TryGetDotNetParentSourceUrl_ForNonMatchingInput_ReturnsFalse(string parentName, string version)
+        {
+            var (result, url) = InvokeTryGetDotNetParentSourceUrl(parentName, version);
+
+            Assert.That(result, Is.False);
+            Assert.That(url, Is.Empty);
+        }
+
+        [Test]
+        public async Task DownloadReleaseAttachmentSource_ForDotNetParentWithEmptyVersion_UsesDefaultDownloader()
+        {
+            var component = new ComparisonBomData()
+            {
+                Name = "Microsoft.NETCore.App.Runtime",
+                Version = "",
+                ParentName = ".Net Runtime",
+                ReleaseExternalId = "pkg:nuget/Microsoft.NETCore.App.Runtime@",
+                SourceUrl = "https://github.com/dotnet/runtime",
+                DownloadUrl = Dataconstant.DownloadUrlNotFound
+            };
+            var creatorHelper = new CreatorHelper(new Dictionary<string, IPackageDownloader> { { "NPM", new PackageDownloader() } });
+
+            var attachmentUrlList = await creatorHelper.DownloadReleaseAttachmentSource(component);
+
+            Assert.That(attachmentUrlList, Is.Empty);
+        }
+
+        private static string InvokeGetParentName(Components item, List<Components> availableComponents)
+        {
+            var creatorHelper = new CreatorHelper(new Dictionary<string, IPackageDownloader>());
+            typeof(CreatorHelper)
+                .GetField("componentsAvailableInSw360", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(creatorHelper, availableComponents);
+            var method = typeof(CreatorHelper).GetMethod("GetParentName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            return (string)method.Invoke(creatorHelper, new object[] { item });
+        }
+
+        [Test]
+        public void GetParentName_WhenItemHasParentName_ReturnsItemParentName()
+        {
+            var item = new Components { Name = "pkg", Version = "1.0.0", ParentName = "ASP.NET Core" };
+            var available = new List<Components> { new Components { Name = "pkg", Version = "1.0.0", ParentName = ".Net Runtime" } };
+
+            Assert.That(InvokeGetParentName(item, available), Is.EqualTo("ASP.NET Core"));
+        }
+
+        [Test]
+        public void GetParentName_WhenReleaseExternalIdMatches_ReturnsReleaseParentName()
+        {
+            var item = new Components { Name = "pkg", Version = "1.0.0", ReleaseExternalId = "pkg:nuget/pkg@1.0.0" };
+            var available = new List<Components>
+            {
+                new Components { Name = "pkg", Version = "", ComponentExternalId = "pkg:nuget/pkg", ReleaseExternalId = "", ParentName = "Component Parent" },
+                new Components { Name = "other", Version = "1.0.0", ReleaseExternalId = "PKG:NUGET/PKG@1.0.0", ParentName = ".Net Runtime" }
+            };
+
+            Assert.That(InvokeGetParentName(item, available), Is.EqualTo(".Net Runtime"));
+        }
+
+        [Test]
+        public void GetParentName_WhenNameAndVersionMatch_ReturnsReleaseParentName()
+        {
+            var item = new Components { Name = " Pkg ", Version = "1.0.0", ReleaseExternalId = "pkg:nuget/pkg@1.0.0" };
+            var available = new List<Components>
+            {
+                new Components { Name = "pkg", Version = "1.0.0", ReleaseExternalId = "", ParentName = ".NET WindowsDesktop" }
+            };
+
+            Assert.That(InvokeGetParentName(item, available), Is.EqualTo(".NET WindowsDesktop"));
+        }
+
+        [Test]
+        public void GetParentName_WhenOnlyComponentMatches_ReturnsComponentParentName()
+        {
+            var item = new Components { Name = "pkg", Version = "2.0.0", ComponentExternalId = "pkg:nuget/pkg", ReleaseExternalId = "pkg:nuget/pkg@2.0.0" };
+            var available = new List<Components>
+            {
+                new Components { Name = "pkg", Version = "", ComponentExternalId = "pkg:nuget/pkg", ReleaseExternalId = "", ParentName = "ASP.NET Core" }
+            };
+
+            Assert.That(InvokeGetParentName(item, available), Is.EqualTo("ASP.NET Core"));
+        }
+
+        [Test]
+        public void GetParentName_WhenNothingMatches_ReturnsNull()
+        {
+            var item = new Components { Name = "pkg", Version = "1.0.0", ComponentExternalId = "a", ReleaseExternalId = "b" };
+            var available = new List<Components>
+            {
+                new Components { Name = "other", Version = "1.0.0", ComponentExternalId = "c", ReleaseExternalId = "d", ParentName = ".Net Runtime" },
+                new Components { Name = "pkg", Version = "1.0.0", ComponentExternalId = "e", ReleaseExternalId = "f", ParentName = "" }
+            };
+
+            Assert.That(InvokeGetParentName(item, available), Is.Null);
+        }
+
+        [Test]
+        public void GetComponentZipFileName_ReturnsNameDashVersionZip()
+        {
+            var method = typeof(CreatorHelper).GetMethod("GetComponentZipFileName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var component = new ComparisonBomData { Name = "Microsoft.NETCore.App.Runtime", Version = "8.0.5" };
+
+            var fileName = (string)method.Invoke(null, new object[] { component });
+
+            Assert.That(fileName, Is.EqualTo("Microsoft.NETCore.App.Runtime-8.0.5.zip"));
+        }
+
+        [Test]
+        public void GetComponentZipFileName_ReplacesInvalidFileNameCharacters()
+        {
+            var method = typeof(CreatorHelper).GetMethod("GetComponentZipFileName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var component = new ComparisonBomData { Name = "a/b", Version = "1.0" };
+
+            var fileName = (string)method.Invoke(null, new object[] { component });
+
+            Assert.That(fileName, Is.EqualTo("a_b-1.0.zip"));
+        }
+
+        [Test]
+        public async Task SetContentsForComparisonBOM_ForDotNetParent_SetsParentNameAndFormattedUrls()
+        {
+            var creatorHelper = new CreatorHelper(new Dictionary<string, IPackageDownloader>());
+            var bom = new List<Components>
+            {
+                new Components
+                {
+                    Name = "Microsoft.NETCore.App.Runtime",
+                    Version = "8.0.5",
+                    ComponentExternalId = "pkg:nuget/Microsoft.NETCore.App.Runtime",
+                    ReleaseExternalId = "pkg:nuget/Microsoft.NETCore.App.Runtime@8.0.5",
+                    SourceUrl = "https://github.com/dotnet/runtime",
+                    DownloadUrl = "https://github.com/dotnet/runtime.git"
+                }
+            };
+            var available = new List<Components>
+            {
+                new Components
+                {
+                    Name = "Microsoft.NETCore.App.Runtime",
+                    Version = "8.0.5",
+                    ComponentExternalId = "pkg:nuget/Microsoft.NETCore.App.Runtime",
+                    ReleaseExternalId = "pkg:nuget/Microsoft.NETCore.App.Runtime@8.0.5",
+                    ReleaseLink = string.Empty,
+                    ParentName = ".Net Runtime"
+                }
+            };
+            var sw360Service = new Mock<ISW360Service>();
+            sw360Service.Setup(x => x.GetAvailableReleasesInSw360(It.IsAny<List<Components>>())).ReturnsAsync(available);
+            sw360Service.Setup(x => x.GetReleaseDataOfComponent(It.IsAny<string>())).ReturnsAsync(new ReleasesInfo());
+
+            var data = await creatorHelper.SetContentsForComparisonBOM(bom, sw360Service.Object);
+
+            Assert.That(data, Has.Count.EqualTo(1));
+            Assert.That(data[0].ParentName, Is.EqualTo(".Net Runtime"));
+            Assert.That(data[0].SourceUrl, Is.EqualTo("https://github.com/dotnet/runtime/archive/refs/tags/v8.0.5.zip"));
+            Assert.That(data[0].DownloadUrl, Is.EqualTo("https://github.com/dotnet/runtime/archive/refs/tags/v8.0.5.zip"));
+        }
+
+        [Test]
+        public async Task SetContentsForComparisonBOM_ForNonDotNetParent_KeepsSourceUrl()
+        {
+            var creatorHelper = new CreatorHelper(new Dictionary<string, IPackageDownloader>());
+            var bom = new List<Components>
+            {
+                new Components
+                {
+                    Name = "Newtonsoft.Json",
+                    Version = "13.0.1",
+                    ComponentExternalId = "pkg:nuget/Newtonsoft.Json",
+                    ReleaseExternalId = "pkg:nuget/Newtonsoft.Json@13.0.1",
+                    SourceUrl = "https://github.com/JamesNK/Newtonsoft.Json",
+                    DownloadUrl = "https://github.com/JamesNK/Newtonsoft.Json.git"
+                }
+            };
+            var sw360Service = new Mock<ISW360Service>();
+            sw360Service.Setup(x => x.GetAvailableReleasesInSw360(It.IsAny<List<Components>>())).ReturnsAsync(new List<Components>());
+            sw360Service.Setup(x => x.GetReleaseDataOfComponent(It.IsAny<string>())).ReturnsAsync(new ReleasesInfo());
+
+            var data = await creatorHelper.SetContentsForComparisonBOM(bom, sw360Service.Object);
+
+            Assert.That(data, Has.Count.EqualTo(1));
+            Assert.That(data[0].SourceUrl, Is.EqualTo("https://github.com/JamesNK/Newtonsoft.Json"));
+        }
+
         private static bool InvokeIsValidMavenCoordinate(string coordinate)
         {
             var method = typeof(CreatorHelper).GetMethod(
