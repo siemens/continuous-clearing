@@ -229,7 +229,7 @@ namespace SIT.Create.UTest
 
             IsValidNpmComponentName_ValidatesPackageName(scope + new string('a', length - scope.Length), expected);
         }
-         
+
         [Test]
         public async Task GetSourceUrlForCargoPackage_ValidPackage_ReturnsDownloadUrl()
         {

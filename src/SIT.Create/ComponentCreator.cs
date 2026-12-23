@@ -366,7 +366,7 @@ namespace SIT.Create
             CommonHelper.SetToolVersionforlinkreleases(appSettings);
 
             await CreateComponent(creatorHelper, sw360CreatorService, parsedBomData, sw360Url, appSettings);
-            
+
             var alreadyLinkedReleases = await GetAlreadyLinkedReleasesByProjectId(appSettings.SW360.ProjectID, sw360ProjectService);
 
             var manuallyLinkedReleases = await GetManuallyLinkedReleasesFromProject(alreadyLinkedReleases);

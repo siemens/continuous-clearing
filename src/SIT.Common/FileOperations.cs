@@ -4,9 +4,9 @@
 //  SPDX-License-Identifier: MIT
 // -------------------------------------------------------------------------------------------------------------------- 
 
-using CycloneDX.Models;
 using Azure;
 using Azure.Identity;
+using CycloneDX.Models;
 using log4net;
 using Newtonsoft.Json;
 using SIT.Common.Constants;

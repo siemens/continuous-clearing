@@ -6,7 +6,6 @@
 
 using SIT.APICommunications.Interfaces;
 using SIT.APICommunications.Model;
-using System.Collections.Generic;
 using System.Net;
 namespace SIT.APICommunications.UTest
 {
