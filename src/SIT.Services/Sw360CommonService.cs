@@ -6,7 +6,6 @@
 
 using log4net;
 using Newtonsoft.Json;
-using NuGet.Packaging;
 using SIT.APICommunications.Model;
 using SIT.Common;
 using SIT.Common.Constants;
@@ -33,7 +32,7 @@ namespace SIT.Services
 
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private readonly ISW360ApicommunicationFacade m_SW360ApiCommunicationFacade = sw360ApiCommunicationFacade;
-        private readonly List<string> externalIdKeyList = new List<string>() { "package-url" , "purl.id" };
+        private readonly List<string> externalIdKeyList = new List<string>() { "package-url", "purl.id" };
 
         #region constructor
 
@@ -50,7 +49,7 @@ namespace SIT.Services
         public async Task<ComponentStatus> GetComponentDataByExternalId(string componentName, string componentExternalId)
         {
             Logger.DebugFormat("GetComponentDataByExternalId(): Starting to identifying Component through External Id - Name-{0},ExternalId-{1}", componentName, componentExternalId);
-           
+
             ComponentStatus sw360components = new ComponentStatus();
             sw360components.isComponentExist = false;
 
@@ -147,7 +146,7 @@ namespace SIT.Services
                 // sequentially so a component's total lookup latency isn't the sum of both round-trips.
                 Releasestatus[] results = await Task.WhenAll(externalIdKeyList.Select(externalIdKey =>
                     TryGetReleaseByKey(releaseName, releaseExternalId, externalIdKey)));
-                              
+
 
                 foreach (Releasestatus result in results)
                 {
@@ -188,7 +187,7 @@ namespace SIT.Services
             await LogHandlingHelper.HttpResponseHandling("Response of get release data by externalId", $"MethodName:GetReleaseDataByExternalId()", httpResponseComponent);
             var responseContent = httpResponseComponent?.Content?.ReadAsStringAsync()?.Result ?? string.Empty;
             var componentsRelease = JsonConvert.DeserializeObject<ComponentsRelease>(responseContent);
-            var sw360releasesdata = componentsRelease?.Embedded?.Sw360Releases ?? new List<Sw360Releases>();         
+            var sw360releasesdata = componentsRelease?.Embedded?.Sw360Releases ?? new List<Sw360Releases>();
 
             return sw360releasesdata.Count > 0
                 ? GetReleaseExistStatus(releaseName, externalIdKey, sw360releasesdata)

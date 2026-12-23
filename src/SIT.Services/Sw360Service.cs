@@ -7,7 +7,6 @@
 using log4net;
 using log4net.Core;
 using Newtonsoft.Json;
-using SIT.APICommunications;
 using SIT.APICommunications.Model;
 using SIT.APICommunications.Model.Foss;
 using SIT.Common;

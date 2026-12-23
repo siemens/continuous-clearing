@@ -375,7 +375,7 @@ namespace SIT.SBOMSigningVerification.UTest
 
         [Test]
         public void SignCertificate_WithNullSignatureResult_ThrowsInvalidOperationException()
-        {           
+        {
             // When Azure returns null signResult, it should throw InvalidOperationException
 
             // Arrange
@@ -422,8 +422,8 @@ namespace SIT.SBOMSigningVerification.UTest
 
             // Act & Assert
             // signResult.Signature length is 0 (empty array)
-             Assert.Catch<Exception>(() =>
-                helper.SignCertificate(content));
+            Assert.Catch<Exception>(() =>
+               helper.SignCertificate(content));
 
             // Verify error indicates invalid operation
         }
