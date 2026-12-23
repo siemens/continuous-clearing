@@ -160,7 +160,7 @@ namespace SIT.Common.UTest
                 Assert.That(result, Is.EqualTo(string.Empty),
                     "Unrecognized operations should return empty string");
             }
-            catch (InvalidOperationException)
+            catch (Exception ex) when (ex is InvalidOperationException || ex is Azure.RequestFailedException || ex is Azure.Identity.AuthenticationFailedException || ex is Azure.Identity.CredentialUnavailableException)
             {
                 // Azure Key Vault failure is acceptable
                 Assert.Pass("Azure Key Vault exception acceptable");
@@ -1623,6 +1623,53 @@ namespace SIT.Common.UTest
             Assert.That(result, Is.Null);
             mockHelper.Verify(x => x.CallEnvironmentExit(-1), Times.Once,
                 "Environment exit must be called with -1 when an existing BOM file fails signature verification");
+        }
+
+        [Test]
+        public void SigningVerificationWithContent_WhenAzureCallFails_DoesNotThrowAndExitsExactlyOnce()
+        {
+            // Arrange - fake credentials make the Azure call fail (RequestFailedException,
+            // AuthenticationFailedException or similar). The failure must be handled, not propagated.
+            var mockHelper = new Mock<IEnvironmentHelper>();
+            string result = null;
+
+            // Act
+            Assert.DoesNotThrow(() =>
+                result = _sbomSigningValidation.SigningVerificationWithContent(_validAppSettings, _testBomFilePath, mockHelper.Object));
+
+            // Assert
+            Assert.That(result, Is.Null);
+            mockHelper.Verify(x => x.CallEnvironmentExit(-1), Times.Once);
+            mockHelper.Verify(x => x.CallEnvironmentExit(It.Is<int>(code => code != -1)), Times.Never);
+        }
+
+        [Test]
+        public void SigningVerification_WhenAzureCallFails_DoesNotThrowAndExitsExactlyOnce()
+        {
+            // Arrange
+            var mockHelper = new Mock<IEnvironmentHelper>();
+
+            // Act & Assert
+            Assert.DoesNotThrow(() =>
+                _sbomSigningValidation.SigningVerification(_validAppSettings, _testBomFilePath, mockHelper.Object));
+            mockHelper.Verify(x => x.CallEnvironmentExit(-1), Times.Once);
+        }
+
+        [Test]
+        public void SigningVerificationWithContent_WhenBomFileMissing_DoesNotThrowAndExitsExactlyOnce()
+        {
+            // Arrange
+            var mockHelper = new Mock<IEnvironmentHelper>();
+            string missingPath = Path.Combine(_tempDirectory, "missing.json");
+            string result = "initial";
+
+            // Act
+            Assert.DoesNotThrow(() =>
+                result = _sbomSigningValidation.SigningVerificationWithContent(_validAppSettings, missingPath, mockHelper.Object));
+
+            // Assert
+            Assert.That(result, Is.Null);
+            mockHelper.Verify(x => x.CallEnvironmentExit(-1), Times.Once);
         }
 
         #endregion

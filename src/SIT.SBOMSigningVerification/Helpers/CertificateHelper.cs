@@ -1,4 +1,4 @@
-﻿// --------------------------------------------------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------------------
 // SPDX-FileCopyrightText: 2026 Siemens AG
 //
 //  SPDX-License-Identifier: MIT
@@ -28,41 +28,32 @@ namespace SIT.SBOMSigningVerification.Helpers
         /// </summary>
         /// <param name="bomcontent">args</param>
         /// <returns>signature</returns>
+        /// <remarks>Azure exceptions (e.g. RequestFailedException, AuthenticationFailedException) propagate unchanged so the caller can handle them and exit.</remarks>
         public byte[] SignCertificate(string content)
         {
             ValidateAzureKeyVaultSettings();
 
-            try
+            var clientSecretCredential = new ClientSecretCredential(
+                appSettings.TenantId,
+                appSettings.ClientId,
+                appSettings.ClientSecret);
+
+            var cryptoClient = new CryptographyClient(
+                new Uri($"{appSettings.KeyVaultURI}/keys/{appSettings.CertificateName}"),
+                clientSecretCredential);
+
+            byte[] dataToSign = Encoding.UTF8.GetBytes(content);
+            byte[] hash = SHA256.HashData(dataToSign);
+            var signResult = cryptoClient.Sign(SignatureAlgorithm.RS256, hash);
+
+            if (signResult?.Signature == null || signResult.Signature.Length == 0)
             {
-                var clientSecretCredential = new ClientSecretCredential(
-                    appSettings.TenantId,
-                    appSettings.ClientId,
-                    appSettings.ClientSecret);
-
-                var cryptoClient = new CryptographyClient(
-                    new Uri($"{appSettings.KeyVaultURI}/keys/{appSettings.CertificateName}"),
-                    clientSecretCredential);
-
-                byte[] dataToSign = Encoding.UTF8.GetBytes(content);
-                byte[] hash = SHA256.HashData(dataToSign);
-                var signResult = cryptoClient.Sign(SignatureAlgorithm.RS256, hash);
-
-                if (signResult?.Signature == null || signResult.Signature.Length == 0)
-                {
-                    const string errorMsg = "Azure Key Vault returned null or empty signature.";
-                    Logger.Error(errorMsg);
-                    throw new InvalidOperationException(errorMsg);
-                }
-
-                return signResult.Signature;
-            }
-            catch (Exception ex)
-            {
-                string contextMsg = $"Error occurred while validating the content for certificate '{appSettings.CertificateName}' in Key Vault '{appSettings.KeyVaultURI}': {ex.Message}";
-                Logger.ErrorFormat(contextMsg);
-                throw new InvalidOperationException(contextMsg, ex);
+                const string errorMsg = "Azure Key Vault returned null or empty signature.";
+                Logger.Error(errorMsg);
+                throw new InvalidOperationException(errorMsg);
             }
 
+            return signResult.Signature;
         }
 
         /// <summary>
@@ -71,37 +62,27 @@ namespace SIT.SBOMSigningVerification.Helpers
         /// <param name="content"></param>
         /// <param name="signature"></param>
         /// <returns></returns>
-        /// <exception cref="InvalidOperationException"></exception>
+        /// <remarks>Azure exceptions (e.g. RequestFailedException, AuthenticationFailedException) propagate unchanged so the caller can handle them and exit.</remarks>
         public bool VerifySignature(string content, string signature)
         {
             ValidateAzureKeyVaultSettings();
 
-            try
-            {
-                var clientSecretCredential = new ClientSecretCredential(
-                    appSettings.TenantId,
-                    appSettings.ClientId,
-                    appSettings.ClientSecret);
+            var clientSecretCredential = new ClientSecretCredential(
+                appSettings.TenantId,
+                appSettings.ClientId,
+                appSettings.ClientSecret);
 
-                var cryptoClient = new CryptographyClient(
-                    new Uri($"{appSettings.KeyVaultURI}/keys/{appSettings.CertificateName}"),
-                    clientSecretCredential);
+            var cryptoClient = new CryptographyClient(
+                new Uri($"{appSettings.KeyVaultURI}/keys/{appSettings.CertificateName}"),
+                clientSecretCredential);
 
-                byte[] dataToVerify = Encoding.UTF8.GetBytes(content);
-                byte[] hash = SHA256.HashData(dataToVerify);
-                byte[] sign = Convert.FromBase64String(signature);
+            byte[] dataToVerify = Encoding.UTF8.GetBytes(content);
+            byte[] hash = SHA256.HashData(dataToVerify);
+            byte[] sign = Convert.FromBase64String(signature);
 
-                VerifyResult verifyResult = cryptoClient.Verify(SignatureAlgorithm.RS256, hash, sign);
+            VerifyResult verifyResult = cryptoClient.Verify(SignatureAlgorithm.RS256, hash, sign);
 
-                return verifyResult.IsValid;
-            }
-            catch (Exception ex)
-            {
-                string contextMsg = $"Error occurred while validating the content for certificate '{appSettings.CertificateName}' in Key Vault '{appSettings.KeyVaultURI}': {ex.Message}";
-                Logger.ErrorFormat(contextMsg);
-                throw new InvalidOperationException(contextMsg, ex);
-            }
-
+            return verifyResult.IsValid;
         }
 
 

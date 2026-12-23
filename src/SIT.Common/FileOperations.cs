@@ -5,6 +5,8 @@
 // -------------------------------------------------------------------------------------------------------------------- 
 
 using CycloneDX.Models;
+using Azure;
+using Azure.Identity;
 using log4net;
 using Newtonsoft.Json;
 using SIT.Common.Constants;
@@ -22,16 +24,22 @@ namespace SIT.Common
     /// <summary>
     /// FileOperations class - responsible for writing , reading the file
     /// </summary>
-    public class FileOperations : IFileOperations
+    public class FileOperations(IEnvironmentHelper environmentHelper, ISbomSigningValidation sbomSigningValidation) : IFileOperations
     {
         #region Fields
 
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly EnvironmentHelper environmentHelper = new EnvironmentHelper();
-        static readonly SbomSigningValidation sbomSigningValidation = new();
         private static readonly SignatureHelper signatureHelper = new();
         private const string ResultFailure = "failure";
         private const string ResultSuccess = "success";
+        #endregion
+
+        #region Constructors
+
+        public FileOperations() : this(new EnvironmentHelper(), new SbomSigningValidation())
+        {
+        }
+
         #endregion
 
         #region Properties
@@ -121,14 +129,20 @@ namespace SIT.Common
                     }
                     catch (InvalidOperationException ex)
                     {
-                        string errorMsg = $"SBOM signing failed: {ex.Message}";
-                        Logger.ErrorFormat(errorMsg);
+                        Logger.Debug("SBOM signing failed with exception details.", ex);
+                        Logger.ErrorFormat("SBOM signing failed: {0}", ex.Message);
+                        environmentHelper.CallEnvironmentExit(-1);
+                    }
+                    catch (Exception ex) when (ex is RequestFailedException || ex is AuthenticationFailedException || ex is CredentialUnavailableException)
+                    {
+                        Logger.Debug("SBOM signing failed with Azure exception details.", ex);
+                        Logger.Error("SBOM signing authentication failed. Please rerun the pipeline.");
                         environmentHelper.CallEnvironmentExit(-1);
                     }
                     catch (ArgumentException ex)
                     {
-                        string errorMsg = $"SBOM signing failed: Configuration error - {ex.Message}";
-                        Logger.ErrorFormat(errorMsg);
+                        Logger.Debug("SBOM signing failed due to a configuration error.", ex);
+                        Logger.ErrorFormat("SBOM signing failed: Configuration error - {0}", ex.Message);
                         environmentHelper.CallEnvironmentExit(-1);
                     }
                 }
