@@ -78,8 +78,7 @@ namespace SIT.APICommunications
         }
 
         /// <summary>
-        /// <summary>
-        /// Asynchronously retrieves component data from a specified repository using AQL. The first page is buffered
+        /// Asynchronously retrieves component data
         /// once, then remaining pages are fetched in bounded, concurrent batches - continuing another batch only when
         /// the last page of the previous batch came back "full" (exactly <see cref="ApiConstant.AqlPageSize"/> items),
         /// which is the only reliable end-of-results signal: AQL's "range.total" reflects just the current page's
@@ -153,8 +152,37 @@ namespace SIT.APICommunications
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 // Preserve range.notification so callers can still detect a single page hitting the server's hard limit.
-                Content = new StringContent(JsonConvert.SerializeObject(new { results = firstPage.Results, range = firstPage.Range }))
+                Content = new AqlJsonContent(firstPage)
             };
+        }
+
+        /// <summary>
+        /// Serializes the merged AQL response straight to the output stream, avoiding one giant intermediate string.
+        /// </summary>
+        private sealed class AqlJsonContent : HttpContent
+        {
+            private readonly AqlResponse m_Response;
+
+            public AqlJsonContent(AqlResponse response)
+            {
+                m_Response = response;
+                Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            }
+
+            protected override Task SerializeToStreamAsync(Stream stream, TransportContext context)
+            {
+                using StreamWriter writer = new(stream, new System.Text.UTF8Encoding(false), 81920, leaveOpen: true);
+                using JsonTextWriter jsonWriter = new(writer);
+                JsonSerializer.CreateDefault().Serialize(jsonWriter, new { results = m_Response.Results, range = m_Response.Range });
+                jsonWriter.Flush();
+                return Task.CompletedTask;
+            }
+
+            protected override bool TryComputeLength(out long length)
+            {
+                length = 0;
+                return false;
+            }
         }
 
         /// <summary>

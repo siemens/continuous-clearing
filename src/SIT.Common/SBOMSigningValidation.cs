@@ -1,9 +1,11 @@
-﻿// --------------------------------------------------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------------------
 // SPDX-FileCopyrightText: 2026 Siemens AG
 //
 //  SPDX-License-Identifier: MIT
 // -------------------------------------------------------------------------------------------------------------------- 
 
+using Azure;
+using Azure.Identity;
 using log4net;
 using SIT.Common.Interface;
 using SIT.SBOMSigningVerification.Helpers;
@@ -18,6 +20,7 @@ namespace SIT.Common
     public class SbomSigningValidation : ISbomSigningValidation
     {
         static readonly ILog Logger = LoggerFactory.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private const string VerificationAuthFailedMessage = "SBOM verification authentication failed. Please rerun the pipeline.";
 
         /// <summary>
         /// Performs SBOM signing or validation based on operation type.
@@ -119,20 +122,26 @@ namespace SIT.Common
             }
             catch (InvalidOperationException ex)
             {
-                string errorMsg = $"SBOM Verification failed: {ex.Message}";
-                Logger.ErrorFormat(errorMsg);
+                Logger.Debug("SBOM verification failed with exception details.", ex);
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
             catch (FileNotFoundException ex)
             {
-                string errorMsg = $"SBOM Verification failed: {ex.Message}";
-                Logger.ErrorFormat(errorMsg);
+                Logger.Debug("SBOM verification failed: BOM file not found.", ex);
+                Logger.Error("SBOM verification failed: BOM file not found.");
                 environmentHelper.CallEnvironmentExit(-1);
             }
             catch (ArgumentNullException ex)
             {
-                string errorMsg = $"SBOM Verification failed: {ex.Message}";
-                Logger.ErrorFormat(errorMsg);
+                Logger.Debug("SBOM verification failed: required argument was null.", ex);
+                Logger.Error("SBOM verification failed: required argument was null.");
+                environmentHelper.CallEnvironmentExit(-1);
+            }
+            catch (Exception ex) when (ex is RequestFailedException || ex is AuthenticationFailedException || ex is CredentialUnavailableException || ex is FormatException)
+            {
+                Logger.Debug("SBOM verification failed with Azure exception details.", ex);
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
         }
@@ -178,12 +187,22 @@ namespace SIT.Common
                 Logger.Error("SBOM signature verification failed ");
                 environmentHelper.CallEnvironmentExit(-1);
             }
-            catch (Exception ex) when (ex is InvalidOperationException ||
-            ex is FileNotFoundException ||
-            ex is ArgumentNullException)
+            catch (InvalidOperationException ex)
             {
-                string errorMsg = $"SBOM Verification failed: {ex.Message}";
-                Logger.ErrorFormat(errorMsg);
+                Logger.Debug("SBOM verification failed with exception details.", ex);
+                Logger.Error(VerificationAuthFailedMessage);
+                environmentHelper.CallEnvironmentExit(-1);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is ArgumentNullException)
+            {
+                Logger.Debug("SBOM verification failed: invalid BOM file or missing argument.", ex);
+                Logger.Error("SBOM verification failed: invalid BOM file or missing argument.");
+                environmentHelper.CallEnvironmentExit(-1);
+            }
+            catch (Exception ex) when (ex is RequestFailedException || ex is AuthenticationFailedException || ex is CredentialUnavailableException || ex is FormatException)
+            {
+                Logger.Debug("SBOM verification failed with Azure exception details.", ex);
+                Logger.Error(VerificationAuthFailedMessage);
                 environmentHelper.CallEnvironmentExit(-1);
             }
             return null;

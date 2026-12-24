@@ -27,6 +27,11 @@ namespace SIT.Common.Model
         public string Group { get; set; }
 
         /// <summary>
+        /// Gets or sets the parent component name.
+        /// </summary>
+        public string ParentName { get; set; }
+
+        /// <summary>
         /// Gets or sets the component version.
         /// </summary>
         public string Version { get; set; }
